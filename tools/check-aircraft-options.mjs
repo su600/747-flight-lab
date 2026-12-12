@@ -33,7 +33,7 @@ export async function verifyAircraftSelectionAdapter(adapter){
  const options=await adapter.listAircraft();
  assert(Array.isArray(options),'listAircraft() must return an array');
  const ids=options.map(option=>typeof option==='string'?option:option?.id);
- const expected=['b747','a380','a330','b777','shuttle','concorde'];
+ const expected=['b747','a380','a330','b777','shuttle','concorde','y20'];
  assert.deepEqual([...ids].sort(),[...expected].sort(),'runtime selector must expose all supported aircraft');
  assert.equal(new Set(ids).size,expected.length,'aircraft choice IDs must be unique');
  assert.equal(await adapter.isRenderingPaused(),true,'state/resource mode must explicitly pause per-frame rendering');
@@ -158,7 +158,7 @@ export async function verifyAircraftSelectionAdapter(adapter){
 async function verifyAircraftChoiceMarkup(){
  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
  const ids=[...html.matchAll(/<button\b[^>]*\bdata-aircraft=[\"']([^\"']+)[\"']/g)].map(match=>match[1]);
- const expected=['b747','a380','a330','b777','shuttle','concorde'];
+ const expected=['b747','a380','a330','b777','shuttle','concorde','y20'];
  assert.equal(ids.length,expected.length,`aircraft selector: found ${ids.length} choices`);
  assert.equal(new Set(ids).size,expected.length,'aircraft selector choices must be unique');
  assert.deepEqual([...ids].sort(),[...expected].sort(),'aircraft selector should include Concorde and all existing models');

@@ -83,6 +83,7 @@ export const LIVERIES=[
  {id:'ANA_GREEN',name:'全日空 · 绿色海龟',en:'ANA · GREEN HONU',color:'#2bb5b0',symbol:'ANA',logo:'ana-tail-mark.png',a380Only:true},
  {id:'CONCORDE_BAW',name:'协和号 · 英国航空',en:'BRITISH AIRWAYS · CONCORDE',color:'#192e54',symbol:'BA',logo:'british-airways.png',models:['concorde'],embedded:true},
  {id:'CONCORDE_AFR',name:'协和号 · 法国航空',en:'AIR FRANCE · CONCORDE',color:'#17335d',symbol:'AF',logo:'fr-flag.png',models:['concorde'],embedded:true},
+ {id:'Y20_KUNPENG',name:'运-20 · 模型原始涂装',en:'XI\'AN Y-20 · MODEL PAINT',color:'#5b6a55',symbol:'Y-20',logo:'transport-badge.png',models:['y20'],embedded:true},
  {id:'NASA_SHUTTLE',name:'NASA 航天飞机涂装',en:'NASA SPACE SHUTTLE',color:'#f2f3f4',symbol:'NASA',logo:'us-flag.png',embedded:true},
  ...CARGO_LIVERIES,
 ];

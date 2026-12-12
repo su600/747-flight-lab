@@ -53,13 +53,14 @@
   <div class="drawer-head"><div><span class="panel-label">EXPLORE · 探索</span><h2 id="drawerTitle">可动部件</h2></div><button id="closeDrawer" aria-label="关闭面板">×</button></div>
   <section id="aircraftPanel" class="drawer-content" hidden>
    <p class="hint">尽量保留飞行状态与涂装；进入或离开协和号时回到地面观察。其余机型会依次在后台下载，点选时优先载入。部分机型使用共用示意驾驶舱。</p>
-   <label for="aircraftSelect" class="aircraft-select-label">选择机型</label><select id="aircraftSelect"><option value="b747">Boeing 747–400</option><option value="a380">Airbus A380–800</option><option value="a330">Airbus A330–303</option><option value="b777">Boeing 777–200LR / 777F</option><option value="shuttle">NASA Space Shuttle</option><option value="concorde">协和号 · Concorde</option></select>
+   <label for="aircraftSelect" class="aircraft-select-label">选择机型</label><select id="aircraftSelect"><option value="b747">Boeing 747–400</option><option value="a380">Airbus A380–800</option><option value="a330">Airbus A330–303</option><option value="b777">Boeing 777–200LR / 777F</option><option value="shuttle">NASA Space Shuttle</option><option value="concorde">协和号 · Concorde</option><option value="y20">运-20 · Xi'an Y-20</option></select>
    <div id="aircraftChoices" class="aircraft-choices" role="group" aria-label="机型快捷选择">
     <button data-aircraft="b747" class="active" aria-pressed="true"><b>BOEING 747–400</b><small>四发 · 标志性上层客舱</small></button>
     <button data-aircraft="a380" aria-pressed="false"><b>AIRBUS A380–800</b><small>四发 · 全长双层客舱</small></button>
     <button data-aircraft="a330" aria-pressed="false"><b>AIRBUS A330–303</b><small>双发 GE CF6 · FlightGear 外部模型</small></button>
     <button data-aircraft="b777" aria-pressed="false"><b>BOEING 777–200LR / 777F</b><small>双发 · 客机与货机外形</small></button>
-    <button data-aircraft="concorde" aria-pressed="false"><b>CONCORDE · 协和号</b><small>四发 Olympus 593 · Mach 2</small></button>
+    <button data-aircraft="y20" aria-pressed="false"><b>Y-20 · 运-20</b><small>四发 WS-20 · 运输机（测试）</small></button>
+     <button data-aircraft="concorde" aria-pressed="false"><b>CONCORDE · 协和号</b><small>四发 Olympus 593 · Mach 2</small></button>
     <button data-aircraft="shuttle" aria-pressed="false"><b>NASA SPACE SHUTTLE</b><small>无动力滑翔 · 仅降落与地面观察</small></button>
    </div><p id="aircraftStatus" class="fine-print" role="status"></p><p class="fine-print">A380 模型采用 FlyByWire A380X，CC BY-NC 4.0，仅限非商业用途。<a href="/assets/a380/CREDITS.txt" target="_blank">模型署名与许可 ↗</a></p>
   </section>

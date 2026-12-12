@@ -52,5 +52,12 @@ export const AIRCRAFT_DOWNLOAD_SIZES={
  "space-shuttle/Models/SSME.ac": 25439,
  "space-shuttle/Models/chutes.png": 631,
  "space-shuttle/Models/shuttle_o2.ac": 1916539,
- "space-shuttle/Models/spstob_1.webp": 309568
+ "space-shuttle/Models/spstob_1.webp": 309568,
+ "y20/scene.bin": 2304360,
+ "y20/scene.gltf": 102123,
+ "y20/textures/Tail_baseColor.png": 328389,
+ "y20/textures/bottom_baseColor.png": 445282,
+ "y20/textures/flag_baseColor.png": 652526,
+ "y20/textures/front_baseColor.png": 327855,
+ "y20/textures/wings_baseColor.png": 162477
 };

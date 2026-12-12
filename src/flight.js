@@ -19,6 +19,7 @@ import {clamp,mix,approach,D2R,R2D,KNOT,RUNWAY,LANDING_START_ALTITUDE,AIRCRAFT a
 import {Guidance} from './flight/guidance.js';
 import {Ground} from './flight/ground.js';
 import {CONCORDE,concordeWaveDrag,concordeThrust} from './concorde-flight.js';
+import {profileFor} from './flight/profiles.js';
 export {clamp,RUNWAY,groundLift,FLAP_DETENTS,THRUST_DETENTS,AIRCRAFT} from './flight/constants.js';
 
 const AIRCRAFT=BASE_AIRCRAFT;
@@ -48,12 +49,12 @@ export class Flight{
  constructor(){this.windDirection=0;this.windSpeed=0;this.assist=true;this.pitchLimit=null;this.chuteAvailable=false;this.noseCargoDoorAvailable=false;this.unpowered=false;this.landingGlide=3;this.landingSpeed=77;this.aircraftType='b747';this.reset('inspect');}
  setAircraftType(type){this.aircraftType=type;}
  reset(mode='inspect'){
-  const concorde=this.aircraftType==='concorde',profile=concorde?CONCORDE:AIRCRAFT;
+  const concorde=this.aircraftType==='concorde',profile=profileFor(this.aircraftType);
   const cruise=concorde&&(mode==='supersonic'||mode==='supersonic-cruise');
   this.mode=mode;
   this.mass=mode==='land'?profile.landingMass:profile.mass;
   this.weight=this.mass*G;
-  this.phase=mode==='inspect'?(concorde?'认识你的协和式飞机':'认识你的 747'):mode==='takeoff'?'起飞前检查':mode==='land'?'对准跑道，开始进近':'你来当机长';
+  this.phase=mode==='inspect'?(concorde?'认识你的协和式飞机':this.aircraftType==='y20'?'认识你的 Y-20':'认识你的 747'):mode==='takeoff'?'起飞前检查':mode==='land'?'对准跑道，开始进近':'你来当机长';
   this.x=mode==='inspect'?-850:mode==='land'?-5300:-1730;
   this.z=mode==='inspect'?-300:0;
   const glide=this.landingGlide||3,approach=this.landingSpeed||78;
@@ -268,7 +269,7 @@ export class Flight{
  atmosphere(){return atmosphere(this.altitude);}
  gust(){return 0;}
  calculateAero(){
-  const concorde=this.aircraftType==='concorde',AIRCRAFT=concorde?CONCORDE:BASE_AIRCRAFT;
+  const concorde=this.aircraftType==='concorde',AIRCRAFT=profileFor(this.aircraftType);
   const S=AIRCRAFT.wingArea,INDUCED=1/(Math.PI*(AIRCRAFT.wingSpan**2/S)*AIRCRAFT.oswald);
   const rho=this.atmosphere(),v=Math.max(0,this.speed);
   const qbar=.5*rho*v*v;
@@ -309,7 +310,7 @@ export class Flight{
   return{rho,qbar,alpha,flapFrac,cl,cd,lift,drag,thrust,stallAngle,mach};
  }
  trimAlpha(speed=this.speed,flaps=this.flaps,bank=this.bank){
-  const concorde=this.aircraftType==='concorde',AIRCRAFT=concorde?CONCORDE:BASE_AIRCRAFT,S=AIRCRAFT.wingArea;
+  const concorde=this.aircraftType==='concorde',AIRCRAFT=profileFor(this.aircraftType),S=AIRCRAFT.wingArea;
   const rho=this.atmosphere(),qS=.5*rho*Math.max(30,speed)**2*S;
   const f=clamp(flaps/30,0,1);
   const cl0=AIRCRAFT.cleanLiftAtZero+AIRCRAFT.flapLiftGain*f;
@@ -318,7 +319,7 @@ export class Flight{
   return clamp((desired-cl0)/AIRCRAFT.liftSlope,(concorde?-3:2.2)*D2R,(stallAngle-1.6)*D2R);
  }
  trimThrottle(gamma=this.gamma){
-  const concorde=this.aircraftType==='concorde',AIRCRAFT=concorde?CONCORDE:BASE_AIRCRAFT,S=AIRCRAFT.wingArea;
+  const concorde=this.aircraftType==='concorde',AIRCRAFT=profileFor(this.aircraftType),S=AIRCRAFT.wingArea;
   const INDUCED=1/(Math.PI*(AIRCRAFT.wingSpan**2/S)*AIRCRAFT.oswald);
   const a=this.trimAlpha(),f=clamp(this.flaps/30,0,1);
   const cl=AIRCRAFT.cleanLiftAtZero+AIRCRAFT.flapLiftGain*f+AIRCRAFT.liftSlope*a;
@@ -332,7 +333,7 @@ export class Flight{
   return clamp(Math.pow((power-.045)/.955,1/1.3),0,1);
  }
  integrateAirborne(dt,pilot,aero){
-  const AIRCRAFT=this.aircraftType==='concorde'?CONCORDE:BASE_AIRCRAFT,S=AIRCRAFT.wingArea;
+  const AIRCRAFT=profileFor(this.aircraftType),S=AIRCRAFT.wingArea;
   const V=Math.max(12,this.speed);
   const bank=this.bank*D2R;
   const alpha=aero.alpha;
@@ -387,7 +388,7 @@ export class Flight{
   }
  }
  updateAirData(){
-  const AIRCRAFT=this.aircraftType==='concorde'?CONCORDE:BASE_AIRCRAFT,S=AIRCRAFT.wingArea;
+  const AIRCRAFT=profileFor(this.aircraftType),S=AIRCRAFT.wingArea;
   const rho=this.atmosphere(),V=Math.max(0,this.speed);
   this.vs=this.onGround?0:V*Math.sin(this.gamma);
   const velocity=groundVelocity(this.heading,V*Math.cos(this.gamma),this.windDirection,this.onGround?0:this.windSpeed);
@@ -403,7 +404,7 @@ export class Flight{
   this.indicatedSpeed=V*Math.sqrt(rho/RHO0);
  }
  updateWarnings(){
-  const AIRCRAFT=this.aircraftType==='concorde'?CONCORDE:BASE_AIRCRAFT;
+  const AIRCRAFT=profileFor(this.aircraftType);
   this.stallWarning=!this.onGround&&this.alpha>this.stallAngle-2.5&&this.speed>22;
   this.buffet=!this.onGround&&this.alpha>this.stallAngle-1.2;
   // Air data here uses equivalent rather than calibrated IAS; allow for the

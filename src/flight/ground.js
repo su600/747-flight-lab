@@ -1,10 +1,10 @@
 import {clamp,approach,D2R,R2D,KNOT,RUNWAY,AIRCRAFT as BASE_AIRCRAFT} from './constants.js';
-import {CONCORDE} from '../concorde-flight.js';
+import {profileFor} from './profiles.js';
 const G=BASE_AIRCRAFT.gravity;
 
 export class Ground{
  integrateGround(dt,pilot,aero){
-  const AIRCRAFT=this.aircraftType==='concorde'?CONCORDE:BASE_AIRCRAFT;
+  const AIRCRAFT=profileFor(this.aircraftType);
   this.gamma=0;this.vs=0;
   const normal=Math.max(0,this.weight-aero.lift-this.thrust*Math.sin(this.pitch*D2R));
   this.normalForce=normal;

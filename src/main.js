@@ -51,6 +51,7 @@ let badgeFor=null;
 const aircraftCache=new Map();const parkedAircraft=[];let aircraftRequest=0,liveryVersion=0,desiredLivery='BOE';
 import {REALITY_TAGS,AIRCRAFT_INFO} from './ui/aircraft-info.js';
 import {CONCORDE_ABOUT} from './ui/concorde-about.js';
+import {profileFor} from './flight/profiles.js';
 let originalAbout='',originalEmitters=null;
 let rate=1,panel=null,toastTimer,frameCount=0,elapsed=0,fps=0;
 let cancelCameraGestures=()=>{};
@@ -127,6 +128,7 @@ async function modelFactory(type,initialLivery=desiredLivery,initialLoadBarrier=
  if(type==='a330'){const {AccurateA330}=await import('./accurate-a330.js');return new AccurateA330();}
  if(type==='shuttle'){const {SpaceShuttle}=await import('./space-shuttle.js');return new SpaceShuttle();}
  if(type==='concorde'){const {ConcordeAircraft}=await import('./concorde-aircraft.js');return new ConcordeAircraft({initialLivery});}
+ if(type==='y20'){const {Y20Aircraft}=await import('./y20-aircraft.js');return new Y20Aircraft();}
  const [{AccurateB777Candidate},{createB777LiveryLoader,loadB777CargoTexture,b777CargoManifest},{b777PassengerManifest}]=await Promise.all([import('./accurate-b777.js'),import('./b777-livery.js'),import('./b777-passenger-liveries.js')]);
  b777LiveryLoader??=createB777PreparedLiveryLoader({createB777LiveryLoader,loadB777CargoTexture,manifestFor:request=>request.variant==='cargo'?b777CargoManifest(request):b777PassengerManifest(request)});
  return new AccurateB777Candidate({initialLivery,liveryLoader:b777LiveryLoader,initialLoadBarrier,timeoutMs:420000,visualMappings:{passenger:b777VisualMappings,cargo:b777VisualMappings}});
@@ -214,7 +216,7 @@ function showAircraft(){
  $('#rollPartLabel').textContent=isConcorde?'升降副翼 · 横滚':'副翼';
  $('#pitchPartLabel').textContent=isConcorde?'升降副翼 · 俯仰':'升降舵';
  $('#aircraftSelect').value=plane.type;$('#aircraftName').textContent=cargo?'AIRBUS A330–300 · 货运外观示意':is777Cargo?'BOEING 777F':info.name;$('#gearDescription').textContent=info.gear;$('#engineLabel').textContent=info.engine;
- const door=$('#door');door.disabled=(isA330&&!cargo)||isShuttle||isConcorde;$('#doorLabel').textContent=isA330?'主货舱门（示意）':'下层货舱门';
+ const door=$('#door');door.disabled=(isA330&&!cargo)||isShuttle||isConcorde;$('#doorLabel').textContent=isA330?'主货舱门（示意）':plane.type==='y20'?'后货舱斜坡':'下层货舱门';
  door.title=door.disabled?(isShuttle?'航天飞机仅提供降落与地面观察':'A330 客运外观无可动主货舱门；选择货运涂装可查看示意门'):'';
  // A passenger airframe has no supported main-deck cargo door. Close any
  // previously open door without leaving the shared flight-model interlock stuck.
@@ -254,7 +256,7 @@ async function selectAircraft(type){
  if(!AIRCRAFT_INFO[type])return false;
  const request=++aircraftRequest;
  if(type===plane.type){$('#loadBar').hidden=true;$('#aircraftStatus').textContent='';$('#aircraftSelect').value=type;return true;}
- const initialLivery=Aircraft.liveryForModel(desiredLivery,type)?desiredLivery:(type==='shuttle'?'NASA_SHUTTLE':type==='concorde'?'CONCORDE_BAW':'BOE');
+ const initialLivery=Aircraft.liveryForModel(desiredLivery,type)?desiredLivery:(type==='shuttle'?'NASA_SHUTTLE':type==='concorde'?'CONCORDE_BAW':type==='y20'?'Y20_KUNPENG':'BOE');
  $('#aircraftSelect').value=type;
  const load=beginLoad(type,initialLivery);
  try{
@@ -268,7 +270,7 @@ async function selectAircraft(type){
    if(requestedLivery===desiredLivery&&selected!==desiredLivery){desiredLivery=selected;liveryVersion++;}
    if(!applied&&selected===desiredLivery&&++retries>2)throw Error('涂装切换未完成，请重试');
   }while(!applied||selected!==desiredLivery);
-  const wasUnpowered=!!plane.unpowered,concordeTransition=plane.type==='concorde'||type==='concorde';
+  const wasUnpowered=!!plane.unpowered,concordeTransition=plane.type==='concorde'||type==='concorde',profileTransition=profileFor(plane.type)!==profileFor(type);
   next.root.position.copy(plane.root.position);next.root.quaternion.copy(plane.root.quaternion);next.root.visible=plane.root.visible;
   // The cargo nose door never carries over to another airframe.
   sim.noseCargoDoor=sim.noseCargoDoorTarget=0;next.update(sim,0);syncCabinTime(next);
@@ -280,7 +282,7 @@ async function selectAircraft(type){
   sim.unpowered=!!plane.unpowered;sim.landingGlide=plane.landingGlide??3;sim.landingSpeed=plane.landingSpeed??77;
   sim.setAircraftType?.(plane.type);
   // Never carry a delta-wing cruise state into a subsonic model, or vice versa.
-  if(concordeTransition)go('inspect');
+  if(concordeTransition||profileTransition)go('inspect');
   // The orbiter offers only landing and ground observation: leave takeoff/free-flight states and cockpit/wing views.
   else if(plane.type==='shuttle'&&!['land','inspect'].includes(sim.mode))go('inspect');
   // The approach profile differs between powered airliners and the gliding orbiter,
@@ -339,7 +341,7 @@ function bindUI(){
   updateUI();
  });
  $('#concordeReheat').onclick=()=>{notify(sim.control('concordeReheat',(sim.concordeReheatTarget??sim.concordeReheat)?0:1));updateUI();};
- $('#spoiler').onclick=()=>notify(sim.control('spoiler',sim.spoilerTarget?0:1));$('#reverse').onclick=()=>notify(sim.control('reverse',sim.reverseTarget?0:1));$('#chute').onclick=()=>notify(sim.control('chute',sim.chuteTarget?0:1));$('#door').onclick=()=>{focusPart('engine');cameraControl.orbitAngle=-.8;if(plane.type==='a330')cameraControl.focus.set(13.6,1,-2.8);else cameraControl.focus.set(16,-1,0);cameraControl.orbitDistance=46;notify(sim.control('door',sim.doorTarget?0:1));};
+ $('#spoiler').onclick=()=>notify(sim.control('spoiler',sim.spoilerTarget?0:1));$('#reverse').onclick=()=>notify(sim.control('reverse',sim.reverseTarget?0:1));$('#chute').onclick=()=>notify(sim.control('chute',sim.chuteTarget?0:1));$('#door').onclick=()=>{if(plane.type==='y20'){const message=sim.control('door',sim.doorTarget?0:1);if(message){notify(message);return;}setCam('orbit');setOrbit(2.75,.10,27,[-16,2.7,0]);return;}focusPart('engine');cameraControl.orbitAngle=-.8;if(plane.type==='a330')cameraControl.focus.set(13.6,1,-2.8);else cameraControl.focus.set(16,-1,0);cameraControl.orbitDistance=46;notify(sim.control('door',sim.doorTarget?0:1));};
  $('#lights').onclick=()=>sim.lights=!sim.lights;$('#wipers').onclick=()=>{sim.wipers=!sim.wipers;const next=cameraModeForWiperToggle(cameraControl.mode,sim.wipers);if(next!==cameraControl.mode)setCam(next);};
  $('#landingLights').onclick=()=>{sim.landingLights=!sim.landingLights;};
  $('#home')?.addEventListener('click',()=>go('inspect'));

@@ -23,6 +23,7 @@ const B777={
 const cargoIds=new Set(CARGO_LIVERIES.map(l=>l.id));
 
 const CONCORDE=sized(['concorde/concorde.ac','concorde/concorde.png','concorde/concorde-window.png']);
+const Y20=sized(['y20/scene.gltf','y20/scene.bin','y20/textures/Tail_baseColor.png','y20/textures/bottom_baseColor.png','y20/textures/front_baseColor.png','y20/textures/wings_baseColor.png','y20/textures/flag_baseColor.png']);
 const SHUTTLE=sized(['shuttle_o2.ac','LandingGears-slim.ac','DragChute.ac','SSME.ac','spstob_1.webp','chutes.png'].map(n=>'space-shuttle/Models/'+n));
 
 export function aircraftFiles(type,{livery='BOE'}={}){
@@ -31,6 +32,7 @@ export function aircraftFiles(type,{livery='BOE'}={}){
  if(type==='a330')return A330;
  if(type==='shuttle')return SHUTTLE;
  if(type==='concorde')return CONCORDE;
+  if(type==='y20')return Y20;
  if(type==='b777')return B777[cargoIds.has(livery)?'cargo':'passenger'];
  return [];
 }

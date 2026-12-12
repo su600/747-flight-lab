@@ -28,7 +28,9 @@ export function createCamera({renderer,camera,display,sim,getPlane,getCockpit,ge
  const camPos=new T.Vector3(),targetPos=new T.Vector3();
  const panRight=new T.Vector3(),panUp=new T.Vector3(),inverseHeading=new T.Quaternion();
 function overviewDistance(){return overviewOrbitDistance(getPlane(),innerWidth,innerHeight);}
-function setCam(mode){if(getPlane().type==='concorde'&&['cockpit','wing'].includes(mode))return;cancelCameraGestures();camMode=mode;focus.set(0,2,0);lookYaw=lookPitch=0;viewFov=mode==='cockpit'?66:43;towerZoom=1;if(mode==='orbit'){orbitAngle=.87;orbitHeight=.25;orbitOverview=true;overviewCraft=getPlane();orbitDistance=overviewDistance();}setCockpitAirframeVisibility(getPlane(),camMode);all('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));$('#cockpitOverlay').hidden=mode!=='cockpit'||!!getCockpit();document.body.classList.toggle('cockpit-mode',mode==='cockpit');}
+function setCam(mode){if(getPlane().type==='concorde'&&['cockpit','wing'].includes(mode))return;
+// The Y-20 test model has no cockpit interior; the shared 747 cockpit must not appear inside it.
+if(getPlane().type==='y20'&&mode==='cockpit')return;cancelCameraGestures();camMode=mode;focus.set(0,2,0);lookYaw=lookPitch=0;viewFov=mode==='cockpit'?66:43;towerZoom=1;if(mode==='orbit'){orbitAngle=.87;orbitHeight=.25;orbitOverview=true;overviewCraft=getPlane();orbitDistance=overviewDistance();}setCockpitAirframeVisibility(getPlane(),camMode);all('[data-camera]').forEach(b=>b.classList.toggle('active',b.dataset.camera===mode));$('#cockpitOverlay').hidden=mode!=='cockpit'||!!getCockpit();document.body.classList.toggle('cockpit-mode',mode==='cockpit');}
 function beginCameraGesture(kind){if(camMode==='chase'||(camMode==='tower'&&kind!=='zoom'))setCam('orbit');}
 function rotateCamera(dx,dy){
  if(camMode==='cockpit'||camMode==='wing'){lookYaw-=dx*.005;lookPitch=clamp(lookPitch-dy*.005,-1.3,1.3);}

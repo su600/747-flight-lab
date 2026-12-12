@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "check": "node tests/eye-rest.mjs && node tools/check-flight.mjs && node tests/flight-physics.mjs && node tests/concorde-physics.mjs && node tests/tail-clearance.mjs && node tests/lesson-course.mjs && node tests/audio-profiles.mjs && node tests/weather.mjs && node tests/touchdown-effects.mjs",
+    "check": "node tests/eye-rest.mjs && node tools/check-flight.mjs && node tests/flight-physics.mjs && node tests/concorde-physics.mjs && node tests/tail-clearance.mjs && node tests/lesson-course.mjs && node tests/audio-profiles.mjs && node tests/weather.mjs && node tests/touchdown-effects.mjs && node tests/y20-aircraft.mjs",
     "check:liveries": "node tools/check-liveries.mjs",
     "check:camera": "node tools/check-camera.mjs && node tests/cockpit-wipers.mjs && node tests/cockpit-camera.mjs && node tests/camera-lock.mjs && node tests/camera-phone-orbit.mjs",
     "check:world": "node tests/render-profile.mjs && node tests/render-pipeline.mjs && node tests/lighting-presets.mjs && node tests/world-visuals.mjs && node tests/wheel-contact-shadow.mjs && node tests/world-service-vehicles.mjs && node tests/airport-lights.mjs && node tests/scenery.mjs && node tests/night-city.mjs && node tests/landing-lights.mjs && node tests/background-prefetch.mjs && node tests/airport-markings.mjs && node tests/prefetch-retry.mjs",

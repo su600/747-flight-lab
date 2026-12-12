@@ -8,6 +8,7 @@ import vm from 'node:vm';
 import * as T from 'three';
 import {Aircraft,LIVERIES} from '../src/aircraft.js';
 import {AccurateA330} from '../src/accurate-a330.js';
+import {profileFor} from '../src/flight/profiles.js';
 
 // Test-only XML subset for the pinned FlightGear files. It builds ordered
 // element/text content, decodes XML entities and rejects malformed input. DTDs
@@ -110,7 +111,7 @@ const aircraftButtons=['b747','a380','a330','b777'].map(id=>({dataset:{aircraft:
 const all=selector=>selector==='[data-livery]'?liveryButtons:selector==='[data-aircraft]'?aircraftButtons:selector==='.engine-meter'?[{},{},{},{}]:[];
 const $=selector=>{if(!elements.has(selector))elements.set(selector,{textContent:'',innerHTML:'',value:'',title:'',disabled:false,hidden:false});return elements.get(selector);};
 let genericAdds=0,genericUpdates=0,wingFixes=0;
-const context=vm.createContext({T,Aircraft,AccurateA330,LIVERIES,$,all,console,sound:{engine:null},document:{body:{classList:{toggle(){}}}},tailSamples:()=>[],makePitchLimit:()=>()=>40,
+const context=vm.createContext({T,Aircraft,AccurateA330,LIVERIES,profileFor,$,all,console,sound:{engine:null},document:{body:{classList:{toggle(){}}}},tailSamples:()=>[],makePitchLimit:()=>()=>40,
  realityFor,REALITY_TAGS:{real:'真机',family:'同系列',none:'无真机'},beginLoad:()=>({update(){},done(){}}),preloadAircraft:async()=>{},isPreloaded:()=>false,modelFactory:async type=>{if(type==='a330')return new AccurateA330();throw Error('unexpected model '+type);},fixAircraftWingShading:()=>wingFixes++,applyAircraftFinish:()=>{},renderLow:false,addCabinLights:()=>genericAdds++,updateCabinLights:()=>genericUpdates++,notify:()=>{}});
 vm.runInContext(`
  const world={time:'day'},sim={gear:1,flaps:0,engine:0,onGround:true,door:0,doorTarget:0};

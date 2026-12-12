@@ -2,6 +2,7 @@
 // Real catalog, selection coordinators and model-paint on the actual A380 GLB
 // geometry. Canvas and image loading are controlled; no browser/GPU/network.
 import assert from 'node:assert/strict';
+import {profileFor} from '../src/flight/profiles.js';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import * as T from 'three';
@@ -97,7 +98,7 @@ const elements=new Map(),liveriesEl={set innerHTML(html){this.html=html;buttons=
 const $=s=>{if(s==='#liveries')return liveriesEl;if(!elements.has(s))elements.set(s,{textContent:'',value:'',hidden:false});return elements.get(s);};
 const all=s=>s==='[data-livery]'?buttons:[];
 // Geometry helpers are stubs here: this test checks the picker, not tail geometry (see tests/tail-clearance.mjs).
-const context=vm.createContext({Aircraft,LIVERIES,$,all,console,realityFor,sound:{engine:null},REALITY_TAGS:{real:'真机',family:'同系列',none:'无真机'},tailSamples:()=>[],makePitchLimit:()=>()=>40,applyAircraftFinish:()=>{},renderLow:false});
+const context=vm.createContext({Aircraft,LIVERIES,profileFor,$,all,console,realityFor,sound:{engine:null},REALITY_TAGS:{real:'真机',family:'同系列',none:'无真机'},tailSamples:()=>[],makePitchLimit:()=>()=>40,applyAircraftFinish:()=>{},renderLow:false});
 vm.runInContext(`
  const AIRCRAFT_INFO={b747:{name:'747'},a380:{name:'380'},a330:{name:'330'},b777:{name:'777'}};
  let plane,aircraftRequest=0,liveryVersion=0,desiredLivery='BOE';const sim={},window={flightLab:{}},scene={add(){},remove(){}};
