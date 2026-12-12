@@ -1,7 +1,7 @@
 // Visual approximation based on the source tail contour, not engineering drawings.
 import * as T from 'three';
 
-export const RAMP={length:6.4,width:3.6,hingeFromTail:12,taper:.085,clearance:.06};
+export const RAMP={length:6.4,width:3.6,hingeFromTail:12,taper:.085,clearance:.06,mainOpenDeg:20};
 const EPS=1e-6;
 
 // Partition each source triangle against the aperture. The inner and outer pieces
@@ -81,9 +81,21 @@ export function buildY20CargoRamp(root,skin,{hingeX,contact}){
  for(let i=0;i<24;i++){
   const m=(lo+hi)/2;if(lowAt(m)+contact>RAMP.clearance)lo=m;else hi=m;
  }
- return {openAngleDeg:lo*180/Math.PI,update(open){
-  const t=T.MathUtils.clamp(Number.isFinite(open)?open:0,0,1);
-  pivot.rotation.z=lo*t*t*(3-2*t);
+ // Keep the main door at a shallow loading angle; a separate toe extension then
+ // unfolds to the pavement instead of rotating the whole ramp into a steep flap.
+ const mainAngle=Math.min(lo,RAMP.mainOpenDeg*Math.PI/180),tipX=Math.min(...points.map(p=>p.x))-hingeX;
+ const tipPoints=points.filter(p=>Math.abs(p.x-hingeX-tipX)<1e-4),tipY=Math.min(...tipPoints.map(p=>p.y))-hingeY;
+ const tipAtMain=hingeY+tipX*Math.sin(mainAngle)+tipY*Math.cos(mainAngle);
+ const toeLength=Math.max(.35,(tipAtMain+contact-RAMP.clearance-.06*Math.cos(lo))/Math.max(.1,Math.sin(lo)));
+ const toePivot=new T.Group();toePivot.name='y20-ramp-toe-hinge';toePivot.position.set(tipX,tipY,0);pivot.add(toePivot);
+ const toe=new T.Mesh(new T.BoxGeometry(toeLength,.12,RAMP.width*.92),new T.MeshStandardMaterial({color:0x626b60,roughness:.82,metalness:.04}));
+ toe.name='y20-ramp-toe';toe.userData.nonStructural=true;toe.position.x=-toeLength/2;toe.castShadow=true;toe.receiveShadow=true;toePivot.add(toe);
+ return {openAngleDeg:lo*180/Math.PI,mainOpenAngleDeg:mainAngle*180/Math.PI,toeLength,update(open){
+  const t=T.MathUtils.clamp(Number.isFinite(open)?open:0,0,1),ease=x=>x*x*(3-2*x);
+  const mainT=ease(Math.min(1,t/.58)),toeT=ease(Math.max(0,Math.min(1,(t-.42)/.58)));
+  pivot.rotation.z=mainAngle*mainT;
+  toePivot.rotation.z=(lo-mainAngle)*toeT;
+  toePivot.visible=t>.42;
   recess.visible=deck.visible=t>EPS;
  }};
 }

@@ -18,8 +18,10 @@ Changes made in this project
   - The model is scaled at runtime to published dimensions (47 m length, 50 m span, 14.9 m height).
   - The original glTF geometry is unchanged on disk. At runtime the simulator splits the
     tail mesh into fixed skin and a hinged ramp, retaining the original UVs and material.
-  - The recessed cargo bay and ramp deck are simplified visual additions, not a reproduction
-    of factory geometry or the real opening mechanism.
+  - The recessed cargo bay, shallow main ramp, and hinged toe extension are simplified visual
+    additions, not a reproduction of factory geometry or the real opening mechanism. The toe
+    extension is staged after the main ramp to reduce the deployed slope; its hinge and length
+    are visual estimates.
 
 Not verified
   - The model is not a confirmed Xi'an Aircraft Industry or PLAAF asset. Its real-world

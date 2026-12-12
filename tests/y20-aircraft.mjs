@@ -69,9 +69,12 @@ assert(Y20.landingMass<Y20.mass&&Y20.wingSpan===50&&Y20.mmo<1,'Y-20 profile sani
  const at=new T.Vector3(-15,-2,0),ray=new T.Raycaster(at,new T.Vector3(0,1,0));
  assert.deepEqual(ray.intersectObject(body,false),[],'original shell has a real aperture');
  assert(ray.intersectObject(panel,false).length,'closed panel fills the aperture');
- ramp.update(.5);assert(opening.visible&&pivot.rotation.z>0);
- ramp.update(1);assert(Math.abs(yMin()-RAMP.clearance)<1e-5);
- ramp.update(0);assert(!opening.visible&&pivot.rotation.z===0);
+ ramp.update(.35);assert(opening.visible&&pivot.rotation.z>0&&pivot.rotation.z<ramp.mainOpenAngleDeg*Math.PI/180,'first stage lowers the main ramp');
+ ramp.update(1);assert(Math.abs(pivot.rotation.z-ramp.mainOpenAngleDeg*Math.PI/180)<1e-8,'main door stops at a shallow loading angle');
+ const toePivot=root.getObjectByName('y20-ramp-toe-hinge'),toe=root.getObjectByName('y20-ramp-toe');assert(toePivot.visible&&toePivot.rotation.z>0);
+ root.updateMatrixWorld(true);const toeBottom=new T.Vector3(-toe.geometry.parameters.width/2,-toe.geometry.parameters.height/2,0).applyMatrix4(toe.matrixWorld);
+ assert(Math.abs(toeBottom.y-RAMP.clearance)<.03,`toe extension reaches pavement clearance (${toeBottom.y})`);
+ ramp.update(0);assert(!opening.visible&&!toePivot.visible&&pivot.rotation.z===0,'reverse action closes both stages');
 }
 console.log('Y-20 cargo ramp geometry passed: closed follows belly, open reaches ground, opening follows the door.');
 console.log('Y-20 test integration passed: profile selection, flight mass, livery filter, assets and credit.');
