@@ -6,6 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Aircraft} from './aircraft.js';
 import {Y20} from './y20-flight.js';
 import {buildY20CargoRamp,RAMP} from './y20-ramp.js';
+import {buildY20Gear} from './y20-gear.js';
 
 export const Y20_ASSET='/assets/y20/scene.gltf';
 export const Y20_LIVERIES=['Y20_KUNPENG'];
@@ -33,10 +34,14 @@ export class Y20Aircraft extends Aircraft{
    this.rawDimensions=raw.clone();
    this.native.scale.set(LENGTH/raw.x,HEIGHT/raw.y,SPAN/raw.z);
    this.root.updateMatrixWorld(true);
+   // Body bounds without gear give the belly height; the gear then sets the ground contact.
+   const bodyBox=new T.Box3().setFromObject(this.root);
+   this.gearRig=buildY20Gear(this.root,{bodyBox});
+   this.root.updateMatrixWorld(true);
    const box=new T.Box3().setFromObject(this.root);
-   this.contact=-box.min.y;this.dimensions=box.getSize(new T.Vector3());
+   this.contact=-box.min.y;this.gearDownContact=this.contact;this.beltContact=-bodyBox.min.y;this.dimensions=box.getSize(new T.Vector3());
    // Rear ramp follows the belly; the shared door control (sim.door) drives it.
-   this.cargoRamp=buildY20CargoRamp(this.root,model.getObjectByName('Object_6'),{hingeX:box.min.x+RAMP.hingeFromTail,contact:this.contact});
+   this.cargoRamp=buildY20CargoRamp(this.root,model.getObjectByName('Object_6'),{hingeX:bodyBox.min.x+RAMP.hingeFromTail,contact:this.contact});
    // Use the actual wing extremities rather than placing nav lights under the wings.
    const relative=this.root.matrixWorld.clone().invert(),p=new T.Vector3();
    const tips=[new T.Vector3(0,0,Infinity),new T.Vector3(0,0,-Infinity)];
@@ -58,7 +63,10 @@ export class Y20Aircraft extends Aircraft{
   }catch(error){this.dispose();throw error;}finally{this.loading=false;}
  }
  update(s,dt=0){
-  super.update(s,dt);this.cargoRamp?.update(s.door??0);
+  super.update(s,dt);this.cargoRamp?.update(s.door??0);this.gearRig?.update(s.gear??1,s.onGround?(s.speed||0):0,dt);
+  // On the ground a retracted gear lets the belly rest on the pavement; in the air the contact
+  // datum stays at the gear-down value so retraction never changes altitude.
+  if(s.onGround&&this.gearRig)this.contact=this.gearDownContact+(this.beltContact-this.gearDownContact)*this.gearRig.retracted;
  }
  async setLivery(id){
   if(!Y20_LIVERIES.includes(id))return false;

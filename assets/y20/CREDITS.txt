@@ -31,6 +31,12 @@ Not verified
   - Performance values in src/y20-flight.js are estimates except MTOW, length, span, height and
     engine thrust, which come from public references.
 
+Landing gear (src/y20-gear.js)
+  - Not part of the source model. Layout is from published descriptions: a twin-wheel nose unit
+    folding forward, and two main units with three double-wheel rows per side (14 wheels),
+    rotating 90 degrees inward into side fairings.
+  - Strut lengths, wheel sizes, fairing shape and positions are estimates, not drawings.
+
 Logo
   assets/livery-logos/transport-badge.png is an original text badge ("Y-20") generated for this project.
   It is not an official insignia.

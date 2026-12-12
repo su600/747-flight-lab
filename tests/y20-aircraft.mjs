@@ -62,19 +62,45 @@ assert(Y20.landingMass<Y20.mass&&Y20.wingSpan===50&&Y20.mmo<1,'Y-20 profile sani
  const pivot=root.getObjectByName('y20-cargo-ramp'),panel=root.getObjectByName('y20-cargo-ramp-panel');
  const opening=root.getObjectByName('y20-cargo-opening');
  const pos=panel.geometry.attributes.position;
- assert(Math.abs(area(body.geometry)+area(panel.geometry)-originalArea)<1e-4,'cut partitions the original skin without overlap or gaps');
+ const sideMeshes=['y20-side-door-L-panel','y20-side-door-R-panel'].map(n=>root.getObjectByName(n));
+ assert(sideMeshes.every(Boolean),'both side door panels exist');
+ assert(Math.abs(area(body.geometry)+area(panel.geometry)+sideMeshes.reduce((a,m)=>a+area(m.geometry),0)-originalArea)<1e-4,'cut partitions the original skin without overlap or gaps');
  assert.equal(panel.material,body.material);assert.equal(panel.geometry.attributes.uv.count,pos.count);
  const yMin=()=>{root.updateMatrixWorld(true);return Math.min(...Array.from({length:pos.count},(_,i)=>panel.localToWorld(new T.Vector3().fromBufferAttribute(pos,i)).y));};
  ramp.update(0);assert(!opening.visible);assert(Math.abs(yMin()-2.8)<1e-5);
  const at=new T.Vector3(-15,-2,0),ray=new T.Raycaster(at,new T.Vector3(0,1,0));
  assert.deepEqual(ray.intersectObject(body,false),[],'original shell has a real aperture');
  assert(ray.intersectObject(panel,false).length,'closed panel fills the aperture');
- ramp.update(.35);assert(opening.visible&&pivot.rotation.z>0&&pivot.rotation.z<ramp.mainOpenAngleDeg*Math.PI/180,'first stage lowers the main ramp');
+ ramp.update(.2);assert(opening.visible&&root.getObjectByName('y20-side-door-R').rotation.x<0&&root.getObjectByName('y20-side-door-L').rotation.x>0,'side doors swing outward first');assert.equal(pivot.rotation.z,0,'ramp waits for side doors');
+ ramp.update(.6);assert(pivot.rotation.z>0&&pivot.rotation.z<ramp.mainOpenAngleDeg*Math.PI/180,'then the lower ramp drops');
  ramp.update(1);assert(Math.abs(pivot.rotation.z-ramp.mainOpenAngleDeg*Math.PI/180)<1e-8,'main door stops at a shallow loading angle');
  const toePivot=root.getObjectByName('y20-ramp-toe-hinge'),toe=root.getObjectByName('y20-ramp-toe');assert(toePivot.visible&&toePivot.rotation.z>0);
+ assert.equal(ramp.sideDoorCount,2);
  root.updateMatrixWorld(true);const toeBottom=new T.Vector3(-toe.geometry.parameters.width/2,-toe.geometry.parameters.height/2,0).applyMatrix4(toe.matrixWorld);
  assert(Math.abs(toeBottom.y-RAMP.clearance)<.03,`toe extension reaches pavement clearance (${toeBottom.y})`);
- ramp.update(0);assert(!opening.visible&&!toePivot.visible&&pivot.rotation.z===0,'reverse action closes both stages');
+ ramp.update(0);assert(!opening.visible&&!toePivot.visible&&pivot.rotation.z===0&&root.getObjectByName('y20-side-door-R').rotation.x===0,'reverse action closes all stages');
+}
+
+// Landing gear: retraction angles, visibility, wheel count and ground contact with gear down.
+{
+ const {buildY20Gear,GEAR}=await import('../src/y20-gear.js');
+ const T=await import('three');
+ const root=new T.Group();root.updateMatrixWorld(true);
+ const body=new T.Mesh(new T.BoxGeometry(47,4,6),new T.MeshBasicMaterial());body.position.set(0,5,0);root.add(body);root.updateMatrixWorld(true);
+ const bodyBox=new T.Box3().setFromObject(body);
+ const rig=buildY20Gear(root,{bodyBox});
+ const wheels=[];root.traverse(o=>{if(o.userData.spin)wheels.push(o);});
+ assert.equal(wheels.length,14,'nose 2 + main 2 sides x 3 rows x 2 wheels');
+ const nose=root.getObjectByName('y20-gear-nose'),mainR=root.getObjectByName('y20-gear-main-R'),mainL=root.getObjectByName('y20-gear-main-L');
+ rig.update(1);assert(Math.abs(nose.rotation.z)<1e-9&&nose.visible&&Math.abs(mainR.rotation.x)<1e-9);
+ rig.update(0);assert(Math.abs(nose.rotation.z-Math.PI/2)<1e-9&&!nose.visible,'nose folds forward and hides in the bay');
+ assert.equal(rig.retracted,1,'retraction fraction drives ground contact');
+ assert(Math.abs(mainR.rotation.x-Math.PI/2)<1e-9&&Math.abs(mainL.rotation.x+Math.PI/2)<1e-9,'main units rotate inward to the fairings');
+ rig.update(1);assert.equal(rig.retracted,0);root.updateMatrixWorld(true);
+ const lowest=Math.min(...wheels.map(w=>new T.Box3().setFromObject(w).min.y));
+ assert(Math.abs(lowest-rig.bottomY)<.02,`wheels reach the gear-down ground datum (${lowest} vs ${rig.bottomY})`);
+ assert(lowest<bodyBox.min.y-3,'gear lifts the belly well above the wheels');
+ assert(GEAR.mainRows.length===3);
 }
 console.log('Y-20 cargo ramp geometry passed: closed follows belly, open reaches ground, opening follows the door.');
 console.log('Y-20 test integration passed: profile selection, flight mass, livery filter, assets and credit.');
