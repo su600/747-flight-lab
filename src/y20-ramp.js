@@ -1,8 +1,7 @@
 // Visual approximation based on the source tail contour, not engineering drawings.
 import * as T from 'three';
 
-// Side doors are the strips either side of the ramp, sequenced before it (video description).
-export const RAMP={length:6.4,width:3.6,hingeFromTail:12,taper:.085,clearance:.06,mainOpenDeg:20,sideWidth:.45,sideOpenDeg:80};
+export const RAMP={length:6.4,width:3.6,hingeFromTail:12,taper:.085,clearance:.06};
 const EPS=1e-6;
 
 // Partition each source triangle against the aperture. The inner and outer pieces
@@ -41,82 +40,91 @@ export function buildY20CargoRamp(root,skin,{hingeX,contact}){
  const normalMatrix=new T.Matrix3().getNormalMatrix(toRoot);
  const indices=g.index, read=i=>({p:new T.Vector3().fromBufferAttribute(attrs.position,i).applyMatrix4(toRoot),n:new T.Vector3().fromBufferAttribute(attrs.normal,i).applyNormalMatrix(normalMatrix),uv:new T.Vector2().fromBufferAttribute(attrs.uv,i)});
  const half=RAMP.width/2,taper=p=>RAMP.taper*(p.x-hingeX);
- // Wide aperture (ramp plus side doors) cuts the shell; the narrow ramp is then split out of it.
- const wide=[p=>hingeX-p.x,p=>p.x-hingeX+RAMP.length,p=>half+RAMP.sideWidth+taper(p)-p.z,p=>half+RAMP.sideWidth+taper(p)+p.z,p=>6-p.y];
- const narrow=[p=>half+taper(p)-p.z,p=>half+taper(p)+p.z];
- const apertures=[],shell=[];
+ const aperture=[p=>hingeX-p.x,p=>p.x-hingeX+RAMP.length,p=>half+taper(p)-p.z,p=>half+taper(p)+p.z,p=>5.9-p.y];
+ const panel=[],shell=[];
  for(let i=0;i<(indices?.count??attrs.position.count);i+=3){
   let poly=[0,1,2].map(j=>read(indices?indices.getX(i+j):i+j));
-  for(const distance of wide){const [inside,outside]=split(poly,distance);if(outside.length>=3)shell.push(outside);poly=inside;if(poly.length<3)break;}
-  if(poly.length>=3)apertures.push(poly);
- }
- const panel=[],strips=[];
- for(const aperture of apertures){
-  let poly=aperture;
-  for(const distance of narrow){const [inside,outside]=split(poly,distance);if(outside.length>=3)strips.push(outside);poly=inside;if(poly.length<3)break;}
+  for(const distance of aperture){const [inside,outside]=split(poly,distance);if(outside.length>=3)shell.push(outside);poly=inside;if(poly.length<3)break;}
   if(poly.length>=3)panel.push(poly);
  }
- if(!panel.length||!shell.length||!strips.length)throw Error('Y-20 tail skin does not intersect cargo aperture');
- const points=panel.flat().map(v=>v.p);
- const seam=points.filter(p=>Math.abs(p.x-hingeX)<1e-4);
- if(!seam.length)throw Error('Y-20 ramp hinge does not meet the extracted skin');
- const hingeY=Math.min(...seam.map(p=>p.y));
- const hinge=new T.Vector3(hingeX,hingeY,0),identity=new T.Matrix4();
- const movingGeometry=geometry(panel,identity,hinge);
- const shellGeometry=geometry(shell,toRoot.clone().invert(),new T.Vector3());
- const pivot=new T.Group();pivot.name='y20-cargo-ramp';pivot.position.copy(hinge);root.add(pivot);
- // Each side door hangs from its outer top edge and swings outward.
- const sideDoors=[1,-1].map(side=>{
-  const zEdge=side*(half+RAMP.sideWidth),pieces=strips.filter(poly=>Math.sign(poly.reduce((a,v)=>a+v.p.z,0))===side);
-  if(!pieces.length)throw Error('Y-20 side door strip missing');
-  const top=Math.max(...pieces.flat().map(v=>v.p.y));
-  const pvt=new T.Group();pvt.name='y20-side-door-'+(side>0?'R':'L');pvt.position.set(hingeX,top,zEdge);root.add(pvt);
-  const door=new T.Mesh(geometry(pieces,identity,pvt.position),skin.material);door.name=pvt.name+'-panel';door.castShadow=true;door.receiveShadow=true;pvt.add(door);
-  return {group:pvt,side};
+ if(!panel.length||!shell.length)throw Error('Y-20 tail skin does not intersect cargo aperture');
+ const identity=new T.Matrix4(),origin=new T.Vector3();
+ const edge=p=>half+taper(p);
+ const center=[],sides=[[],[]];
+ for(const poly of panel){
+  const [leftKeep,right]=split(poly,p=>edge(p)-.46-p.z);
+  const [middle,left]=split(leftKeep,p=>edge(p)-.46+p.z);
+  if(middle.length>=3)center.push(middle);
+  if(right.length>=3)sides[0].push(right);
+  if(left.length>=3)sides[1].push(left);
+ }
+ if(!center.length||sides.some(s=>!s.length))throw Error('Y-20 rear door split did not match the skin');
+ const seam=center.flat().filter(v=>Math.abs(v.p.x-hingeX)<1e-4);
+ if(!seam.length)throw Error('Y-20 forward cargo sill missing');
+ const floorY=Math.min(...seam.map(v=>v.p.y))+.22;
+ const shellGeometry=geometry(shell,toRoot.clone().invert(),origin);
+ const part=(name,x,y,z,parent=root)=>{const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;};
+ const skinPart=(name,polys,parent,offset)=>{
+  const m=new T.Mesh(geometry(polys,identity,offset),skin.material);m.name=name;
+  m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+ };
+ const shutter=part('y20-cargo-center',0,0,0);
+ skinPart('y20-cargo-center-panel',center,shutter,origin);
+ const leaves=sides.map((polys,i)=>{
+  const sign=i===0?1:-1,pts=polys.flat().map(v=>v.p);
+  // Fit the approximate swing axis to the two ends of the outer skin seam.
+  const outer=pts.filter(p=>Math.abs(sign*p.z-edge(p))<1e-4);
+  const ends=(outer.length>1?outer:pts).slice().sort((a,b)=>b.x-a.x);
+  const front=ends[0],rear=ends.at(-1),axis=front.clone().sub(rear).normalize();
+  if(axis.lengthSq()<EPS)axis.set(1,0,0);
+  const g=part('y20-cargo-side-'+(sign>0?'R':'L'),front.x,front.y,front.z);
+  skinPart(g.name+'-panel',polys,g,front);
+  return {g,axis,sign};
  });
- const ramp=new T.Mesh(movingGeometry,skin.material);ramp.name='y20-cargo-ramp-panel';ramp.castShadow=true;ramp.receiveShadow=true;pivot.add(ramp);
  skin.geometry=shellGeometry;g.dispose();
 
- // Recessed cargo compartment: sidewalls, roof and forward bulkhead, with no
- // face over the cutout. It is intentionally an unmarked, simplified interior.
- const recess=new T.Group();recess.name='y20-cargo-opening';root.add(recess);
- const lining=new T.MeshStandardMaterial({color:0x343a38,roughness:.95,side:T.DoubleSide});
- const plate=(parent,w,h,x,y,z,rx=0,ry=0,mat=lining)=>{
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),mat);m.userData.nonStructural=true;m.position.set(x,y,z);m.rotation.set(rx,ry,0);parent.add(m);return m;
+ const bay=part('y20-cargo-opening',0,0,0);
+ const liner=new T.MeshStandardMaterial({color:0x444c46,roughness:.92});
+ const deckMat=new T.MeshStandardMaterial({color:0x777d7e,roughness:.83});
+ const railMat=new T.MeshStandardMaterial({color:0x464f54,roughness:.86});
+ const box=(parent,name,w,h,d,x,y,z,mat)=>{
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.name=name;m.position.set(x,y,z);
+  m.userData.nonStructural=true;m.receiveShadow=true;parent.add(m);return m;
  };
- const bayLength=4.6,bayWidth=2.45,mid=hingeX-1.65,ceiling=hingeY+2.7,wallHeight=1.7;
- plate(recess,bayLength,bayWidth,mid,ceiling,0,-Math.PI/2);
- for(const z of [-bayWidth/2,bayWidth/2])plate(recess,bayLength,wallHeight,mid,ceiling-wallHeight/2,z);
- plate(recess,bayWidth,wallHeight,mid+bayLength/2,ceiling-wallHeight/2,0,0,Math.PI/2);
- // The inner ramp deck is rigidly attached to the extracted outer panel.
- const aft=Math.min(...points.map(p=>p.x))-hingeX;
- const tip=points.filter(p=>Math.abs(p.x-hingeX-aft)<1e-4);
- const rise=Math.max(0,Math.min(...tip.map(p=>p.y))-hingeY);
- const deckLength=Math.hypot(aft,rise),deck=new T.Mesh(new T.PlaneGeometry(deckLength,2.35),lining);
- deck.name='y20-ramp-deck';deck.userData.nonStructural=true;deck.position.set(aft/2,rise/2+.13,0);
- deck.quaternion.setFromAxisAngle(new T.Vector3(0,0,1),Math.atan2(-rise,-aft)).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2));pivot.add(deck);
- const lowAt=angle=>Math.min(...points.map(p=>hingeY+(p.x-hingeX)*Math.sin(angle)+(p.y-hingeY)*Math.cos(angle)));
- let lo=0,hi=Math.PI/2;
- for(let i=0;i<24;i++){
-  const m=(lo+hi)/2;if(lowAt(m)+contact>RAMP.clearance)lo=m;else hi=m;
- }
- // Keep the main door at a shallow loading angle; a separate toe extension then
- // unfolds to the pavement instead of rotating the whole ramp into a steep flap.
- const mainAngle=Math.min(lo,RAMP.mainOpenDeg*Math.PI/180),tipX=Math.min(...points.map(p=>p.x))-hingeX;
- const tipPoints=points.filter(p=>Math.abs(p.x-hingeX-tipX)<1e-4),tipY=Math.min(...tipPoints.map(p=>p.y))-hingeY;
- const tipAtMain=hingeY+tipX*Math.sin(mainAngle)+tipY*Math.cos(mainAngle);
- const toeLength=Math.max(.35,(tipAtMain+contact-RAMP.clearance-.06*Math.cos(lo))/Math.max(.1,Math.sin(lo)));
- const toePivot=new T.Group();toePivot.name='y20-ramp-toe-hinge';toePivot.position.set(tipX,tipY,0);pivot.add(toePivot);
- const toe=new T.Mesh(new T.BoxGeometry(toeLength,.12,RAMP.width*.92),new T.MeshStandardMaterial({color:0x626b60,roughness:.82,metalness:.04}));
- toe.name='y20-ramp-toe';toe.userData.nonStructural=true;toe.position.x=-toeLength/2;toe.castShadow=true;toe.receiveShadow=true;toePivot.add(toe);
- return {openAngleDeg:lo*180/Math.PI,mainOpenAngleDeg:mainAngle*180/Math.PI,toeLength,sideDoorCount:sideDoors.length,update(open){
-  const t=T.MathUtils.clamp(Number.isFinite(open)?open:0,0,1),ease=x=>x*x*(3-2*x);
-  // Sequence: side doors swing out first, then the lower ramp drops, then the toe unfolds.
-  const doorT=ease(Math.min(1,t/.35)),mainT=ease(Math.max(0,Math.min(1,(t-.35)/.45))),toeT=ease(Math.max(0,Math.min(1,(t-.8)/.2)));
-  for(const d of sideDoors)d.group.rotation.x=-d.side*RAMP.sideOpenDeg*Math.PI/180*doorT;
-  pivot.rotation.z=mainAngle*mainT;
-  toePivot.rotation.z=(lo-mainAngle)*toeT;
-  toePivot.visible=t>.8;
-  recess.visible=deck.visible=t>EPS;
- }};
+ box(bay,'y20-cargo-floor',4.5,.12,2.55,hingeX+2.25,floorY-.06,0,deckMat);
+ box(bay,'y20-cargo-bulkhead',.08,2.50,2.55,hingeX+4.48,floorY+1.23,0,liner);
+ for(const z of [-1.29,1.29])box(bay,'y20-cargo-liner',4.5,2.50,.07,hingeX+2.25,floorY+1.23,z,liner);
+ box(bay,'y20-cargo-ceiling',4.5,.09,2.55,hingeX+2.25,floorY+2.48,0,liner);
+ const inner=part('y20-cargo-inner',hingeX+1.6,floorY+2.42,0,bay);
+ box(inner,'y20-cargo-inner-panel',2.23,.085,2.33,1.115,0,0,liner);
+
+ const rampLength=RAMP.length-.9,rampWidth=2.52,toeLength=1.02,toeWidth=.70;
+ const ramp=part('y20-cargo-ramp',hingeX,floorY,0,bay);
+ box(ramp,'y20-cargo-ramp-panel',rampLength,.15,rampWidth,-rampLength/2,-.075,0,deckMat);
+ for(const z of [-1.18,1.18])box(ramp,'y20-cargo-ramp-edge',rampLength,.065,.07,-rampLength/2,.033,z,railMat);
+ for(const z of [-.75,.75])box(ramp,'y20-cargo-ramp-track',rampLength,.014,.14,-rampLength/2,.009,z,railMat);
+ const toes=[-.69,.69].map((z,i)=>{
+  const g=part('y20-cargo-toe-'+(i===0?'L':'R'),-rampLength,0,z,ramp);
+  for(const edge of [-1,1])box(g,'y20-cargo-toe-rail',toeLength,.052,.052,-toeLength/2,-.026,edge*toeWidth/2,deckMat);
+  for(let n=0;n<=6;n++)box(g,'y20-cargo-toe-rung',.038,.046,toeWidth,-.03-n*(toeLength-.06)/6,-.025,0,deckMat);
+  return g;
+ });
+ const drop=Math.max(0,floorY+contact-RAMP.clearance-.16);
+ const openAngle=Math.min(T.MathUtils.degToRad(12),Math.asin(Math.min(1,drop/(rampLength+toeLength))));
+ const stage=(t,a,b)=>{const u=T.MathUtils.clamp((t-a)/(b-a),0,1);return u*u*(3-2*u);};
+ const update=open=>{
+  const t=T.MathUtils.clamp(Number.isFinite(open)?open:0,0,1);
+  // Reverse of the recorded close: outer leaves, center plug, lower ramp,
+  // paired treadways, then the inner panel. Timing is illustrative.
+  const side=stage(t,0,.19),slide=stage(t,.19,.49),lower=stage(t,.49,.76);
+  for(const {g,axis,sign} of leaves)g.quaternion.setFromAxisAngle(axis,-sign*T.MathUtils.degToRad(46)*side);
+  shutter.position.set((RAMP.length+.22)*slide,.78*slide,0);
+  shutter.visible=slide<1;
+  bay.visible=t>EPS;
+  ramp.rotation.z=T.MathUtils.lerp(-.40,openAngle,lower);
+  for(const toe of toes)toe.rotation.z=T.MathUtils.lerp(-Math.PI+.18,0,stage(t,.76,.91));
+  inner.rotation.z=T.MathUtils.lerp(-Math.PI/2,0,stage(t,.91,1));
+ };
+ update(0);
+ return {openAngleDeg:T.MathUtils.radToDeg(openAngle),update};
 }

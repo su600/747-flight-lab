@@ -39,7 +39,7 @@ export class Y20Aircraft extends Aircraft{
    this.gearRig=buildY20Gear(this.root,{bodyBox});
    this.root.updateMatrixWorld(true);
    const box=new T.Box3().setFromObject(this.root);
-   this.contact=-box.min.y;this.gearDownContact=this.contact;this.beltContact=-bodyBox.min.y;this.dimensions=box.getSize(new T.Vector3());
+   this.contact=-this.gearRig.bottomY;this.dimensions=box.getSize(new T.Vector3());
    // Rear ramp follows the belly; the shared door control (sim.door) drives it.
    this.cargoRamp=buildY20CargoRamp(this.root,model.getObjectByName('Object_6'),{hingeX:bodyBox.min.x+RAMP.hingeFromTail,contact:this.contact});
    // Use the actual wing extremities rather than placing nav lights under the wings.
@@ -64,9 +64,9 @@ export class Y20Aircraft extends Aircraft{
  }
  update(s,dt=0){
   super.update(s,dt);this.cargoRamp?.update(s.door??0);this.gearRig?.update(s.gear??1,s.onGround?(s.speed||0):0,dt);
-  // On the ground a retracted gear lets the belly rest on the pavement; in the air the contact
-  // datum stays at the gear-down value so retraction never changes altitude.
-  if(s.onGround&&this.gearRig)this.contact=this.gearDownContact+(this.beltContact-this.gearDownContact)*this.gearRig.retracted;
+ }
+ contactForPose(s){
+  return s.onGround&&s.mode==='inspect'&&this.gearRig?-this.gearRig.supportY(s.gear):this.contact;
  }
  async setLivery(id){
   if(!Y20_LIVERIES.includes(id))return false;

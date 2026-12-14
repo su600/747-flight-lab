@@ -106,6 +106,7 @@ export class Flight{
   if(name==='throttle'&&value>0&&(this.noseCargoDoorTarget||this.noseCargoDoor>.02))return '请先关闭机头货舱门';
   if(['throttle','pitch','roll','yaw'].includes(name)&&['takeoff','land','supersonic','supersonic-cruise'].includes(this.mode)){this.mode='manual';this.complete=false;}
   if(name==='gear'){
+   if(this.aircraftType==='y20'&&value===0&&(this.doorTarget||this.door>.001))return '请先关闭后货舱斜坡';
    if(this.onGround&&this.mode!=='inspect')return '地面滑行时要放下起落架';
    if(value===0&&ias>270*KNOT)return '速度超过 270 节，请先减速';
    this.gearTarget=value;
@@ -127,7 +128,11 @@ export class Flight{
    if(value>this.flapTarget&&ias>maxKts*KNOT)return `当前襟翼档位速度限制约 ${Math.round(maxKts)} 节，请减速`;
    this.flapTarget=value;
   }
-  if(name==='door'){if(!this.onGround||this.speed>1)return '请停稳飞机后再开货舱门';this.doorTarget=value;}
+  if(name==='door'){
+   if(!this.onGround||this.speed>1)return '请停稳飞机后再开货舱门';
+   if(this.aircraftType==='y20'&&value&&(this.gearTarget!==1||this.gear<.999))return '请先完全放下起落架';
+   this.doorTarget=value;
+  }
   if(name==='noseCargoDoor'){
    if(!this.noseCargoDoorAvailable)return '仅 747 货运涂装可开启机头货舱门';
    if(value&&(!this.onGround||this.speed>1||this.throttle>.001))return '请在地面停稳并收回油门后再开机头货舱门';

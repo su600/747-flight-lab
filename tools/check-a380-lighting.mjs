@@ -53,11 +53,16 @@ for(let i=0;i<2;i++){
  wingtipClearances.push(+clearance.toFixed(3));
 }
 assert(Math.abs(wingtipClearances[0]-wingtipClearances[1])<.02,'left/right wingtip heights are symmetric');
-const roof=root.getObjectByName('MAIN_FUSELAGE'),roofLight=aircraft.lights[2];assert(roof&&roofLight,'fuselage beacon surface and light exist');
-assert(roofLight.position.distanceTo(aircraft.beaconPoint)<1e-6,'top beacon uses its projected fuselage point');
-const roofBounds=new T.Box3().setFromObject(roof,true);ray.set(new T.Vector3(roofLight.position.x,roofBounds.max.y+2,roofLight.position.z),down);
-const roofHit=ray.intersectObject(roof,true)[0];assert(roofHit,'top beacon ray intersects the cabin roof');
-const roofClearance=roofLight.position.y-roofHit.point.y;assert(roofClearance>=.10&&roofClearance<=.14,`top beacon sits on the fuselage skin: ${roofClearance}`);
+const roof=root.getObjectByName('MAIN_FUSELAGE');assert(roof,'fuselage beacon surface exists');
+const roofBounds=new T.Box3().setFromObject(roof,true);
+const beacons=aircraft.lights.filter(m=>m.userData.lightKind==='beacon');assert(beacons.length===3,'three anti-collision beacons');
+const sortedBeacons=[...beacons].sort((a,b)=>a.position.y-b.position.y);
+const upper=sortedBeacons.slice(1);assert(upper.length===2,'two upper beacons above the belly beacon');
+for(const roofLight of upper){
+ ray.set(new T.Vector3(roofLight.position.x,roofBounds.max.y+2,roofLight.position.z),down);
+ const roofHit=ray.intersectObject(roof,true)[0];assert(roofHit,'top beacon ray intersects the cabin roof');
+ const roofClearance=roofLight.position.y-roofHit.point.y;assert(roofClearance>=.10&&roofClearance<=.14,`top beacon sits on the fuselage skin: ${roofClearance}`);
+}
 const windshieldMeshes=[];root.traverse(o=>{if(o.isMesh&&[o.material].flat().some(m=>m?.name==='A380_COCKPIT_WINDSCREEN'))windshieldMeshes.push(o);});
 assert(windshieldMeshes.length>0&&windshieldMeshes.every(o=>o.visible),'windshield source material resolves to visible physical glass meshes');
 const windshieldMaterial=[...new Set(windshieldMeshes.flatMap(o=>[o.material].flat()))].find(m=>m?.name==='A380_COCKPIT_WINDSCREEN');

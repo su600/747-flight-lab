@@ -167,7 +167,15 @@ export class Aircraft{
    if(a.type==='spin'){a.phase=(a.phase+v*dt*6)%360;v=a.phase;}
    for(const o of a.wrappers){if(a.type==='translate')o.position.copy(a.axis).multiplyScalar(v);else{o.quaternion.setFromAxisAngle(a.axis,v*Math.PI/180);o.position.copy(a.center).sub(_pivot.copy(a.center).applyQuaternion(o.quaternion));}}
   }
-  this.lights.forEach((m,i)=>m.visible=s.lights!==false&&(i<2||((s.time||0)%1.2)<.17));
+  // Navigation lights are steady. Beacons and strobes flash on their own cycles, as on the real aircraft.
+  const time=s.time||0;
+  this.lights.forEach((m,i)=>{
+   const kind=m.userData.lightKind;
+   if(kind==='nav'||(!kind&&i<2)){m.visible=s.lights!==false;return;}
+   if(kind==='beacon')m.visible=s.lights!==false&&(time%1.2)<.17;
+   else if(kind==='strobe')m.visible=s.lights!==false&&(time%1.2)>=.7&&(time%1.2)<.78;
+   else m.visible=s.lights!==false&&(time%1.2)<.17;
+  });
  }
  async setLivery(id){
   const livery=Aircraft.liveryForModel(id,this.type);if(!livery)return false;

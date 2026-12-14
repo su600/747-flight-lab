@@ -13,15 +13,15 @@ Credit (as requested by the author)
   This work is based on "Xi'an Y20 "Kunpeng"" (https://sketchfab.com/3d-models/xian-y20-kunpeng-40ce0195eb07494f83304574aafbb3bc) by andertan (https://sketchfab.com/andertan) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 Changes made in this project
-  - Textures were resized to a maximum of 1024 px and re-encoded as PNG.
+  - Textures retain the source resolution and are served as PNG.
   - The glTF references were changed to the PNG texture names.
   - The model is scaled at runtime to published dimensions (47 m length, 50 m span, 14.9 m height).
   - The original glTF geometry is unchanged on disk. At runtime the simulator splits the
-    tail mesh into fixed skin and a hinged ramp, retaining the original UVs and material.
-  - The recessed cargo bay, shallow main ramp, and hinged toe extension are simplified visual
-    additions, not a reproduction of factory geometry or the real opening mechanism. The toe
-    extension is staged after the main ramp to reduce the deployed slope; its hinge and length
-    are visual estimates.
+    tail mesh into fixed skin, a central outer door and two side doors, retaining the source UVs.
+  - The separate loading ramp, paired grated treadways and inner panel follow visible stages
+    from the Y-20B closing clip (https://xhslink.com/o/4QbpQBTaU4e). The clip is a visual reference
+    only; no footage is included. Dimensions, attachment points, travel and timing are illustrative.
+    The source model's exact variant is not verified; this is not a factory mechanism reconstruction.
 
 Not verified
   - The model is not a confirmed Xi'an Aircraft Industry or PLAAF asset. Its real-world
@@ -35,7 +35,8 @@ Landing gear (src/y20-gear.js)
   - Not part of the source model. Layout is from published descriptions: a twin-wheel nose unit
     folding forward, and two main units with three double-wheel rows per side (14 wheels),
     rotating 90 degrees inward into side fairings.
-  - Strut lengths, wheel sizes, fairing shape and positions are estimates, not drawings.
+  - Strut lengths, wheel sizes and mounting points are visual estimates. The original model's
+    fairings are retained; separate wheel-well doors and hydraulic links are not modeled.
 
 Logo
   assets/livery-logos/transport-badge.png is an original text badge ("Y-20") generated for this project.

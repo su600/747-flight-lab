@@ -360,9 +360,31 @@ export class A380Aircraft extends Aircraft {
    addA380DarkInterior(model,this.root);
    this.paint=installA380Paint(this,{sideY:-4.2,loadTexture:this.loadOptions.loadTexture,timeoutMs:this.liveryTimeoutMs});
    this.paintLivery=livery=>this.setLivery(livery.id);
-   const lightPoints=[[this.wingtipPoints[0],0xff3333],[this.wingtipPoints[1],0x33ff99]];
-   if(this.beaconPoint)lightPoints.push([this.beaconPoint,0xff4422]);
-   for(const [pos,color] of lightPoints){const m=new T.Mesh(new T.SphereGeometry(.19,8,8),new T.MeshBasicMaterial({color}));m.position.copy(pos);this.root.add(m);this.lights.push(m);}
+   // Full A380 exterior lighting set (ATA 33): navigation (red/green/white), upper and
+   // lower anti-collision beacons (red), and wingtip/tail-cone strobes (white).
+   // Positions are projected onto the real skin; the tail cone and lower beacon sit below.
+   const fuse=fuselageSurface&&!new T.Box3().setFromObject(fuselageSurface,true).isEmpty()?fuselageSurface:null;
+   const project=(x,z,clearance)=>fuse?projectSurfacePoint(this.root,fuse,{x,z,clearance}):null;
+   // Fuselage spans x -28.7..35.7 (nose +x). Upper beacons sit forward and aft of the wing;
+   // the lower beacon is on the belly below the wing; the tail-cone light is near the aft end.
+   const beaconUpper=[project(-4,0,.12),project(16,0,.12)].filter(Boolean);
+   // projectSurfacePoint casts downward and finds the top skin; the belly beacon needs the bottom skin.
+   const beaconLower=[(()=>{
+    if(!fuse)return null;const bounds=new T.Box3().setFromObject(fuse,true);const ray=new T.Raycaster(new T.Vector3(0,bounds.min.y-2,0),new T.Vector3(0,1,0));
+    const hit=ray.intersectObject(fuse,true)[0];if(!hit)return null;
+    const point=this.root.worldToLocal(hit.point.clone());point.y-=.12;return point;
+   })()].filter(Boolean);
+   const tailPoint=project(-26,0,.04)||new T.Vector3(0,0,0);
+   this.strobePoints=[this.wingtipPoints[0],this.wingtipPoints[1],tailPoint];
+   this.tailNavPoint=tailPoint;
+   const lightPoints=[
+    [this.wingtipPoints[0],0xff3333,'nav'],[this.wingtipPoints[1],0x33ff99,'nav'],[tailPoint,0xffffff,'nav'],
+    ...beaconUpper.map(p=>[p,0xff4422,'beacon']),...beaconLower.map(p=>[p,0xff4422,'beacon']),
+    ...this.strobePoints.map(p=>[p,0xffffff,'strobe']),
+   ];
+   for(const [pos,color,kind] of lightPoints){
+    const m=new T.Mesh(new T.SphereGeometry(.19,8,8),new T.MeshBasicMaterial({color}));m.position.copy(pos);m.userData.lightKind=kind;this.root.add(m);this.lights.push(m);
+   }
    // Detached source-only meshes are retained only until a successful load,
    // so failed loads can still clean them up in dispose().
    this.discarded.length=0;
