@@ -264,7 +264,7 @@ export async function createAircraftOptionsAdapter(){
      return{renderingPaused:!!window.__aircraftOptionsRenderingPaused,sceneChildren:scene.children.length,
       worldScene:countResources(scene),selectedModel:countResources(root),
       environmentModes:Object.keys(lab.world.envs||{}).sort(),
-      environmentTextureObjects:Object.values(lab.world.envs||{}).filter(x=>x?.isTexture).length};})()`);
+      environmentTextureObjects:Object.values(lab.world.envs||{}).filter(x=>x?.texture.isTexture).length};})()`);
     return {...snapshot,cachedModelRoots:Object.fromEntries([...roots.entries()].sort(([a],[b])=>a.localeCompare(b)))};
    },
    async close(){

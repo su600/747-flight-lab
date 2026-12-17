@@ -12,9 +12,8 @@ export const WINDOW_ROWS=[
 ];
 const cabins=new WeakMap(),wingFixes=new WeakMap(),finishes=new WeakMap();
 
-// Reflection finish for every aircraft loader. Paint, metal and glass pick up more of the sky probe so the airframe
-// shows soft highlights and a sky reflection instead of reading as flat plastic. The authored values are remembered
-// per material, so low quality restores them exactly and repeated calls (livery changes) cost nothing.
+// Glass resolves the probe's cards; paint keeps broader highlights. With an implicit scene environment,
+// Three r170 uses scene.environmentIntensity, so only explicit material maps can set their own gain.
 export function applyAircraftFinish(aircraft,enhanced=true){
  const root=aircraft?.root||aircraft;if(!root?.traverse)return false;
  root.traverse(mesh=>{
@@ -22,17 +21,28 @@ export function applyAircraftFinish(aircraft,enhanced=true){
   for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
    if(!material||!material.isMeshStandardMaterial)continue;
    let state=finishes.get(material);
-   if(!state){state={env:material.envMapIntensity,roughness:material.roughness,enhanced:null};finishes.set(material,state);}
+   if(!state){
+    // Livery builders clone the active material; userData carries its authored values across the clone.
+    const authored=material.userData.flightLabFinish??={env:material.envMapIntensity,roughness:material.roughness,coatRoughness:material.clearcoatRoughness};
+    state={...authored,enhanced:null};finishes.set(material,state);
+   }
    if(state.enhanced===enhanced)continue;
    state.enhanced=enhanced;
-   if(!enhanced){material.envMapIntensity=state.env;material.roughness=state.roughness;continue;}
+   if(!enhanced){
+    material.envMapIntensity=state.env;material.roughness=state.roughness;
+    if(material.isMeshPhysicalMaterial)material.clearcoatRoughness=state.coatRoughness;
+    continue;
+   }
    // Surfaces that were authored to ignore the environment (cabin interiors) stay dark.
    if(state.env<=0)continue;
    const glass=/glass|window|canopy|windshield/i.test(material.name||'')||(material.transparent&&material.opacity<.9);
    const metal=material.metalness>=.65,painted=!!material.map&&!metal&&!glass;
-   if(glass){material.envMapIntensity=Math.max(state.env,1.9);material.roughness=Math.min(state.roughness,.1);}
-   else if(metal){material.envMapIntensity=Math.max(state.env,1.5);material.roughness=Math.min(state.roughness,.4);}
-   else if(painted){material.envMapIntensity=Math.max(state.env,1.15);material.roughness=Math.min(state.roughness,.46);}
+   if(glass){material.roughness=Math.min(state.roughness,.1);if(material.envMap)material.envMapIntensity=Math.max(state.env,1.9);}
+   else if(metal){material.roughness=Math.min(state.roughness,.4);if(material.envMap)material.envMapIntensity=Math.max(state.env,1.5);}
+   else if(painted){
+    material.roughness=Math.min(state.roughness,.5);
+    if(material.isMeshPhysicalMaterial)material.clearcoatRoughness=Math.max(state.coatRoughness,.20);
+   }
   }
  });
  return true;

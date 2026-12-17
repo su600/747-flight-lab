@@ -26,6 +26,7 @@ export function wheelShadowFade(gear,altitude,clearance){
 
 export class WheelContactShadow{
  constructor(scene){
+  this.strength=1;
   const geometry=new T.PlaneGeometry(1,1);
   this.opacity=new T.InstancedBufferAttribute(new Float32Array(WHEEL_SHADOW_MAX),1).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute('contactOpacity',this.opacity);
@@ -66,7 +67,7 @@ export class WheelContactShadow{
     if(!sim.onGround){x+=i===0?.435:.4;y+=i===0?1.02:-.28;}
    }
    point.set(x,y,z).applyQuaternion(root.quaternion).add(root.position);
-   const alpha=(time==='night'?.20:.32)*wheelShadowFade(sim.gear,sim.altitude,point.y);
+   const alpha=(time==='night'?.20:.32)*this.strength*wheelShadowFade(sim.gear,sim.altitude,point.y);
    this.opacity.setX(i,alpha);if(alpha>0)any=true;
    transform.position.set(point.x,WHEEL_SHADOW_Y,point.z);transform.rotation.set(-Math.PI/2,0,yaw);transform.scale.set(entry[2],entry[3],1);transform.updateMatrix();mesh.setMatrixAt(i,transform.matrix);
   }

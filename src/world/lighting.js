@@ -45,8 +45,9 @@ export const LIGHTING=Object.freeze({
   horizon:0xa0c4e6,
   sky:{tint:[.44,.76,2.4],turbidity:1.5,rayleigh:1.2,mie:.005,mieG:.8,haze:.7,hazePower:4.6,glow:0xfff0d2,glowWide:.1,glowTight:.9,disc:0xfff6e4,discPower:110},
   cloud:{color:0xffffff,gain:3.2,opacity:.96,fog:false},
-  bloom:{strength:.09,threshold:2.6,radius:.55},
-  grade:{saturation:1.14,contrast:1.1,vignette:.2,tint:[1.045,1.015,.955]}
+  detail:{env:.9,exposure:.70,shadow:.65,contact:.78,cards:[.52,.25,.16]},
+  bloom:{strength:.08,threshold:2.8,radius:.52},
+  grade:{saturation:1.10,contrast:1.06,vignette:.2,tint:[1.025,1.01,.975]}
  }),
  dusk:Object.freeze({
   sun:2.6,sunColor:0xffa868,hemi:.75,hemiSky:0xffcfa8,hemiGround:0x6a5a56,env:.8,exposure:.95,
@@ -54,7 +55,8 @@ export const LIGHTING=Object.freeze({
   horizon:0xe8c09a,
   sky:{tint:[.72,.8,1.15],turbidity:6,rayleigh:2.2,mie:.012,mieG:.86,haze:.9,hazePower:2.6,glow:0xffb878,glowWide:.4,glowTight:1.3,disc:0xffd9a0,discPower:40},
   cloud:{color:0xffcaa4,gain:2.2,opacity:.85,fog:true},
-  bloom:{strength:.16,threshold:.95,radius:.6},
+  detail:{env:.74,exposure:.90,shadow:.58,contact:.80,cards:[.52,.18,.12]},
+  bloom:{strength:.14,threshold:1.25,radius:.58},
   grade:{saturation:1.12,contrast:1.05,vignette:.24,tint:[1,.995,.975]}
  }),
  night:Object.freeze({
@@ -63,7 +65,8 @@ export const LIGHTING=Object.freeze({
   horizon:0x142339,
   sky:{tint:[1,1,1],turbidity:2.2,rayleigh:2.3,mie:.003,mieG:.82,haze:0,hazePower:2,glow:0x000000,glowWide:0,glowTight:0,disc:0x000000,discPower:0},
   cloud:{color:0x2c3a58,gain:1,opacity:.7,fog:true},
-  bloom:{strength:.22,threshold:.8,radius:.65},
+  detail:{env:.52,exposure:1,shadow:.35,contact:.88,cards:[.06,.04,.025]},
+  bloom:{strength:.20,threshold:.8,radius:.62},
   grade:{saturation:1.04,contrast:1.04,vignette:.28,tint:[.97,.99,1.04]}
  })
 });

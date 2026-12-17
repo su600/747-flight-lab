@@ -86,6 +86,8 @@ near(wheelShadowFade(1,1.5,0),0);near(wheelShadowFade(1,0,1.2),0);
 assert(wheelShadowFade(1,.8,.5)>0&&wheelShadowFade(1,.8,.5)<1);
 plane.root.quaternion.identity();plane.root.position.set(0,6,0);
 shadow.update(plane,{gear:1,altitude:0},'day');const day=shadow.opacity.getX(0);
+shadow.strength=.75;shadow.update(plane,sim,'day');near(shadow.opacity.getX(0),day*.75);
+shadow.strength=1;
 shadow.update(plane,{gear:1,altitude:0},'night');assert(shadow.opacity.getX(0)<day);
 for(const state of [{gear:0,altitude:0},{gear:.85,altitude:0},{gear:1,altitude:1.5},{gear:1,altitude:100}]){
  const matrixVersion=mesh.instanceMatrix.version,opacityVersion=shadow.opacity.version;

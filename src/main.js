@@ -39,7 +39,7 @@ renderer.setClearColor(0xa9c6da,1);renderer.shadowMap.enabled=true;renderer.shad
 let renderLow=$('#quality')?.value==='low';
 const display=new StableDisplay(renderer,$('#viewport'));display.setQuality(renderLow);display.beginFrame();
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(43,innerWidth/innerHeight,.2,120000);
-const world=new World(scene,renderer),sim=new Flight(),weather=new Weather(world,scene,sim);
+const world=new World(scene,renderer,{low:renderLow}),sim=new Flight(),weather=new Weather(world,scene,sim);
 // Bloom, multisampling and grading run in a post-processing chain; low quality (and any GPU that cannot do it) draws directly.
 const rendering=new RenderingPipeline(renderer,scene,camera,{low:renderLow});
 display.onResize=({width,height})=>{rendering.resize(width,height);world.markings.setResolution();};rendering.resize(display.width,display.height);world.markings.setResolution();
@@ -170,7 +170,7 @@ function getAircraft(type,onProgress,livery=desiredLivery){
    // paint can overlap the GLB download without a second model transfer.
    const craft=type==='b777'?await modelFactory(type,livery,preload):(await preload,await modelFactory(type,livery));
    let loaded=false;
-   try{await craft.load();loaded=true;await preload;fixAircraftWingShading(craft);applyAircraftFinish(craft,!renderLow);if(typeof craft.setCabinTime!=='function')addCabinLights(craft);syncCabinTime(craft);return craft;}
+   try{await craft.load();loaded=true;await preload;fixAircraftWingShading(craft);if(typeof craft.setCabinTime!=='function')addCabinLights(craft);syncCabinTime(craft);return craft;}
    // Both externally loaded aircraft already clean up a failed load; only
    // dispose here if a later coordinator step failed after successful loading.
    catch(error){if(loaded)craft.dispose?.();throw error;}
@@ -273,7 +273,7 @@ async function selectAircraft(type){
   const wasUnpowered=!!plane.unpowered,concordeTransition=plane.type==='concorde'||type==='concorde',profileTransition=profileFor(plane.type)!==profileFor(type);
   next.root.position.copy(plane.root.position);next.root.quaternion.copy(plane.root.quaternion);next.root.visible=plane.root.visible;
   // The cargo nose door never carries over to another airframe.
-  sim.noseCargoDoor=sim.noseCargoDoorTarget=0;next.update(sim,0);syncCabinTime(next);
+  sim.noseCargoDoor=sim.noseCargoDoorTarget=0;next.update(sim,0);applyAircraftFinish(next,!renderLow);syncCabinTime(next);
   // Detached chutes are scene children, not part of the old aircraft root.
   plane.clearDroppedChutes?.();scene.remove(plane.root);plane=next;sound.engine?.setAircraft(plane.type);scene.add(plane.root);setEmitters(plane);sim.pitchLimit=makePitchLimit(tailSamples(plane.root),plane.contact);
   // Only the orbiter carries a drag chute; stow it when leaving that aircraft.
@@ -368,10 +368,11 @@ let running=true;
 async function start(){
  try{const line=document.querySelector('.loading-line i');line.classList.add('progress');
  await preloadAircraft('b747',{priority:'high',onProgress:progress=>{line.style.width=Math.floor(progress.fraction*100)+'%';$('#loadingText').textContent=progressText(progress)+(progress.fraction>=1?' · 正在构建模型…':'');}});
- await plane.load();fixAircraftWingShading(plane);applyAircraftFinish(plane,!renderLow);sim.chuteAvailable=!!plane.hasDragChute;sim.unpowered=!!plane.unpowered;sim.landingGlide=plane.landingGlide??3;sim.landingSpeed=plane.landingSpeed??77;sim.pitchLimit=makePitchLimit(tailSamples(plane.root),plane.contact);aircraftCache.set('b747',Promise.resolve(plane));scene.add(plane.root);airflow=new Airflow(scene,plane);originalEmitters={engines:airflow.engines,tips:airflow.tips,mainGear:airflow.mainGear};originalAbout=$('#aboutDetails').innerHTML;
+ await plane.load();fixAircraftWingShading(plane);sim.chuteAvailable=!!plane.hasDragChute;sim.unpowered=!!plane.unpowered;sim.landingGlide=plane.landingGlide??3;sim.landingSpeed=plane.landingSpeed??77;sim.pitchLimit=makePitchLimit(tailSamples(plane.root),plane.contact);aircraftCache.set('b747',Promise.resolve(plane));scene.add(plane.root);airflow=new Airflow(scene,plane);originalEmitters={engines:airflow.engines,tips:airflow.tips,mainGear:airflow.mainGear};originalAbout=$('#aboutDetails').innerHTML;
  // Parked aircraft share geometry and textures, with animations fixed at their current neutral state.
  // Parked 747s sit nose-in on their stands, nose wheel on the stop bar near the boarding bridge.
  for(const [x,z] of [[-1200,-406],[-510,-406],[180,-406],[640,-406]]){const p=plane.root.clone(true),materials=new Map();p.position.set(x,plane.contact,z);p.rotation.y=Math.PI/2;world.softShadow(x,z-4,66,76);p.traverse(o=>{if(o.isMesh){o.castShadow=false;const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);}});scene.add(p);p.updateMatrixWorld(true);p.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false;});p.visible=$('#quality')?.value!=='low';parkedAircraft.push(p);}
+ applyAircraftFinish(plane,!renderLow);for(const p of parkedAircraft)applyAircraftFinish(p,!renderLow);
  addCabinLights(plane);syncCabinTime(plane);
  bindUI();world.setQuality(renderLow,display.touch);renderer.shadowMap.enabled=!renderLow;showLivery();resize();setCam('orbit');$('#loading').remove();window.eyeRest=bindEyeRest({root:$('#eyeRest')});
  // Background download of every other aircraft, in picker order, right after the first scene is shown.

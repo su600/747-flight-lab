@@ -36,7 +36,7 @@ export function rubberMarkRects(random=rnd){
  return rects;
 }
 export class World{
- constructor(scene,renderer){this.scene=scene;this.renderer=renderer;this.lamps=[];this.lampData=[];this.lampMesh=null;this.time='day';this.clouds=[];this.t=0;this.build();}
+ constructor(scene,renderer,{low=false}={}){this.scene=scene;this.renderer=renderer;this.low=low;this.lamps=[];this.lampData=[];this.lampMesh=null;this.time='day';this.clouds=[];this.t=0;this.build();}
  box(x,y,z,w,h,d,m,shadow=false){const o=new T.Mesh(boxGeo(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=shadow;this.scene.add(o);return o;}
  ground(x,z,w,d,m,y=0){const o=new T.Mesh(groundPlane(w,d),flatGround(m));o.scale.set(w,d,1);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;o.matrixAutoUpdate=false;o.updateMatrix();
   // Render pavement layers from bottom to top; equal-depth fragments then have a stable winner.
@@ -49,7 +49,7 @@ export class World{
   this.sky=createSky();scene.add(this.sky);
   this.envs={};
   this.hemi=new T.HemisphereLight(0xcde9ff,0x758466,1.15);scene.add(this.hemi);
-  this.sun=new T.DirectionalLight(0xfff5de,3.2);this.sun.position.set(300,500,-250);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:10,far:1600});this.sun.shadow.bias=-.0001;this.sun.shadow.normalBias=.08;this.sun.shadow.radius=2.2;this.sun.shadow.intensity=.6;this.fill=new T.DirectionalLight(LIGHTING.day.fillColor,LIGHTING.day.fill);this.fill.position.set(-420,260,360);this.fill.castShadow=false;scene.add(this.sun,this.sun.target,this.fill,this.fill.target);
+  this.sun=new T.DirectionalLight(0xfff5de,3.2);this.sun.position.set(300,500,-250);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:10,far:1600});this.sun.shadow.bias=-.0001;this.sun.shadow.normalBias=.08;this.fill=new T.DirectionalLight(LIGHTING.day.fillColor,LIGHTING.day.fill);this.fill.position.set(-420,260,360);this.fill.castShadow=false;scene.add(this.sun,this.sun.target,this.fill,this.fill.target);
   this.contactShadow=new WheelContactShadow(scene);
   const grass=mat('#ffffff',.95);grass.map=fieldTexture();grass.map.repeat.set(48,48);grass.bumpMap=grassBumpTexture();grass.bumpMap.repeat.set(900,900);grass.bumpScale=1.2;
   // The grass stops at the shore: under the sea there is nothing to see, and a grass plane beneath the water leaked through it
@@ -413,16 +413,19 @@ export class World{
   this.lampData.forEach((l,i)=>{_lampM.makeScale(s,s,s).setPosition(l.x,l.y,l.z);mesh.setMatrixAt(i,_lampM);});
   mesh.instanceMatrix.needsUpdate=true;
  }
- // Image-based lighting captured from the same physical sky as the backdrop, plus a ground-bounce disc,
- // so paint, glass and water reflect an outdoor scene instead of an indoor room.
+ // Keep the outdoor sky and ground bounce; detailed mode layers soft light cards into the same HDR probe.
  envFor(mode){
-  if(this.envs[mode])return this.envs[mode];
-  const night=mode==='night',dusk=mode==='dusk',preset=lightingFor(mode),s=new T.Scene(),sky=createSky();sky.scale.setScalar(10000);
-  // The probe sees the same gradient and haze as the backdrop (with a gentler tint and sun, so reflections stay
-  // neutral). At night the sun is below the horizon: only the dark sky and the stars' glow are reflected.
+  if(this.envs[mode])return this.envs[mode].texture;
+  const night=mode==='night',dusk=mode==='dusk',preset=lightingFor(mode),s=new T.Scene(),sky=createSky({reflection:!this.low});sky.scale.setScalar(10000);
+  // Use the backdrop's gradient and haze with a gentler tint and sun so highlights stay neutral.
   applySkyPreset(sky,preset,inverseAces(preset.horizon,preset.exposure),new T.Vector3(300,night?-160:preset.sunHeight,-250).normalize(),{discScale:.12,tintMix:.1});s.add(sky);
   const floor=new T.Mesh(new T.CircleGeometry(95,32),new T.MeshBasicMaterial({color:night?0x070b12:dusk?0x6a5a50:0x7d9266}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.5;s.add(floor);
-  const pmrem=new T.PMREMGenerator(this.renderer),tex=pmrem.fromScene(s,.02).texture;pmrem.dispose();this.envs[mode]=tex;return tex;
+  const pmrem=new T.PMREMGenerator(this.renderer);
+  try{
+   const target=pmrem.fromScene(s,.02);this.envs[mode]=target;return target.texture;
+  }finally{
+   pmrem.dispose();sky.geometry.dispose();sky.material.dispose();floor.geometry.dispose();floor.material.dispose();
+  }
  }
  // The colour the horizon haze and the distance fog should show on screen. The sky shader gets the pre-tone-mapping
  // equivalent; the fog colour depends on whether the frame is tone-mapped after fog is applied (see lighting.js).
@@ -456,9 +459,9 @@ export class World{
    if(v.fog!==base.fog){v.fog=base.fog;v.needsUpdate=true;}
   }
  }
- // After a lost WebGL context the reflection probes are gone; rebuild them from the current time of day.
+ // Keep only the active quality tier's probes, and release the entire target (not just its texture).
  restoreEnvironment(){
-  for(const texture of Object.values(this.envs))texture.dispose();
+  for(const target of Object.values(this.envs))target.dispose();
   this.envs={};this.scene.environment=null;this.setTime(this.time);
  }
  // The sun's shadow box is sized to the aircraft instead of a fixed 300 m, so the same shadow map resolves
@@ -495,15 +498,16 @@ export class World{
   this.scene.add(this.stars);
  }
  setTime(mode){
-  const night=mode==='night',dusk=mode==='dusk',preset=lightingFor(mode);this.time=mode;
+  const night=mode==='night',dusk=mode==='dusk',preset=lightingFor(mode),detail=this.low?null:preset.detail;this.time=mode;
   this.sun.intensity=preset.sun;this.sun.color.set(preset.sunColor);
+  this.sun.shadow.intensity=detail?.shadow??.6;this.contactShadow.strength=detail?.contact??1;
   this.fill.intensity=preset.fill;this.fill.color.set(preset.fillColor);
-  this.hemi.intensity=preset.hemi;this.scene.environment=this.envFor(mode);this.scene.environmentIntensity=preset.env;this.hemi.color.set(preset.hemiSky);this.hemi.groundColor.set(preset.hemiGround);
+  this.hemi.intensity=preset.hemi;this.scene.environment=this.envFor(mode);this.scene.environmentIntensity=detail?.env??preset.env;this.hemi.color.set(preset.hemiSky);this.hemi.groundColor.set(preset.hemiGround);
   // Daylight: a slightly lower sun models the airframe with longer shadows, and a cleaner,
   // bluer sky/haze keeps the white fuselage from merging into a washed-out horizon.
   this.sunOffset=new T.Vector3(300,preset.sunHeight,-250);
-  this.renderer.toneMappingExposure=preset.exposure;
-  applySkyPreset(this.sky,preset,inverseAces(preset.horizon,preset.exposure),this.sunOffset.clone().normalize());
+  const exposure=this.renderer.toneMappingExposure=detail?.exposure??preset.exposure;
+  applySkyPreset(this.sky,preset,inverseAces(preset.horizon,exposure),this.sunOffset.clone().normalize());
   this.sky.visible=!night;this.stars.visible=night;this.scene.background=night?this.displayColor(0x081426):null;
   this.setHorizon(preset.horizon);this.scene.fog.density=preset.fogDensity;
   const cloud=preset.cloud;this.cloudMat.color.set(new T.Color(cloud.color).multiplyScalar(cloud.gain));this.cloudMat.opacity=cloud.opacity;this.cloudMat.fog=cloud.fog;this.cloudMat.needsUpdate=true;
@@ -535,6 +539,7 @@ export class World{
  }
  setQuality(low,touch=false){
   this.scenery?.setQuality(low);
+  if(this.low!==low){this.low=low;this.restoreEnvironment();}
   const shadow=this.sun?.shadow;if(!shadow)return;
   if(low){shadow.map?.dispose();shadow.map=null;return;}
   const size=shadowSizeFor(false,touch);
