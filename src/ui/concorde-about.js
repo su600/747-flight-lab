@@ -13,4 +13,4 @@ export const CONCORDE_ABOUT=`<div class="about-number">CONCORDE</div>
 <a class="source-link" href="https://www.britishairways.com/content/en/information/about-ba/history-and-heritage/celebrating-concorde" target="_blank" rel="noopener">英国航空：参数与历史 ↗</a><br>
 <a class="source-link" href="https://aerospacebristol.org/the-story-of-concorde-2" target="_blank" rel="noopener">Aerospace Bristol：协和号历史 ↗</a><br>
 <a class="source-link" href="https://www.heritageconcorde.com/nose-and-visor-operations" target="_blank" rel="noopener">Heritage Concorde：机鼻与风挡护罩 ↗</a><br>
-<a class="source-link" href="/assets/concorde/CREDITS.txt" target="_blank" rel="noopener">模型来源与开放许可 ↗</a>`;
+<a class="source-link" href="assets/concorde/CREDITS.txt" target="_blank" rel="noopener">模型来源与开放许可 ↗</a>`;

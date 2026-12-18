@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {Aircraft,parseAC} from './aircraft.js';
 
-const ROOT='/assets/concorde/';
+const ROOT='assets/concorde/';
 export const CONCORDE_ASSETS=[ROOT+'concorde.ac',ROOT+'concorde.png',ROOT+'concorde-window.png',ROOT+'AF.png'];
 export const CONCORDE_LIVERIES=['CONCORDE_BAW','CONCORDE_AFR'];
 const DEG=Math.PI/180;

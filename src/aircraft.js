@@ -4,7 +4,7 @@ import {CARGO_LIVERIES} from './cargo-liveries.js';
 import {liveryForModel} from './livery-for-model.js';
 import {projectWingtipPoints} from './navigation-lights.js';
 import {prepare747NoseCargoDoor} from './747-nose-cargo-door.js';
-const ROOT='/assets/aircraft/';
+const ROOT='assets/aircraft/';
 const LIVERY_TEXTURE_VERSION='20261110-1';
 const VERSIONED_LIVERIES=new Set(['CEA.png','CHH.png','CSN.png','sf.png']);
 const textures=new Map();

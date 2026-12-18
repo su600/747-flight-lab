@@ -8,7 +8,7 @@ import {Y20} from './y20-flight.js';
 import {buildY20CargoRamp,RAMP} from './y20-ramp.js';
 import {buildY20Gear} from './y20-gear.js';
 
-export const Y20_ASSET='/assets/y20/scene.gltf';
+export const Y20_ASSET='assets/y20/scene.gltf';
 export const Y20_LIVERIES=['Y20_KUNPENG'];
 
 // Real published dimensions, metres: length 47 m, wingspan 50 m, height 14.9 m.

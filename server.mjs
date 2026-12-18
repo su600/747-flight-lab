@@ -35,8 +35,10 @@ const server=http.createServer(async(req,res)=>{
   const requestPath=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
   // Backslashes are path separators on Windows; reject them before hidden-file and root checks.
   if(requestPath.includes('\\')){res.writeHead(404).end('Not found');return;}
-  // The production proxy strips /747; accept it here too for local standalone use.
-  const pathname=requestPath==='/747'?'/':requestPath.startsWith('/747/')?requestPath.slice(4):requestPath;
+  // Production serves the app under /lab/ (the proxy strips it); accept /lab and legacy /747 locally too.
+  // A bare prefix must redirect to its trailing-slash form so relative asset URLs resolve inside it.
+  if(requestPath==='/lab'||requestPath==='/747'){res.writeHead(308,{Location:'/lab/'}).end();return;}
+  const pathname=requestPath.startsWith('/lab/')||requestPath.startsWith('/747/')?requestPath.slice(4):requestPath;
   // Never publish local configuration, Git metadata or other hidden files.
   if(pathname.split('/').some(part=>part.startsWith('.'))){res.writeHead(404).end('Not found');return;}
   const target=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));

@@ -12,10 +12,12 @@ const tick=()=>new Promise(r=>setTimeout(r,0));
 // Model preloads and consumers join the same in-flight transfers. The XML can
 // be consumed and parsed while the GLB remains blocked. Abort never steals a
 // shared body; failure falls back to the native fetch as before.
-globalThis.location={href:'http://localhost/'};
+globalThis.location={href:'http://localhost/lab/'};
 const gates=new Map(),calls=new Map();let failCargoXML=true;
 globalThis.fetch=async (url,init={})=>{
- const path=String(url).replace('/assets/','');calls.set(path,(calls.get(path)||0)+1);
+ const pathname=new URL(String(url),location.href).pathname;
+ assert(pathname.startsWith('/lab/assets/'),pathname);
+ const path=pathname.slice('/lab/assets/'.length);calls.set(path,(calls.get(path)||0)+1);
  if(path.includes('777-200F-v2.xml')&&failCargoXML){failCargoXML=false;return new Response('',{status:503});}
  const size=AIRCRAFT_DOWNLOAD_SIZES[path];assert(size>0,path);
  if(init.priority){const gate=deferred();gates.set(path,gate);await gate.promise;}
@@ -25,19 +27,19 @@ const {preloadAircraft,isPreloaded,aircraftFiles,installPreloadedFetch}=await im
 installPreloadedFetch();
 const [xml,glb]=aircraftFiles('b777').map(([path])=>path);
 const preload=preloadAircraft('b777');
-const xmlFetch=fetch('/assets/'+xml),glbAbort=new AbortController(),cancelled=fetch('/assets/'+glb,{signal:glbAbort.signal});
+const xmlFetch=fetch('assets/'+xml),glbAbort=new AbortController(),cancelled=fetch('assets/'+glb,{signal:glbAbort.signal});
 glbAbort.abort();await assert.rejects(cancelled,e=>e.name==='AbortError');
 gates.get(xml).resolve();assert.equal((await xmlFetch).status,200);
 assert.equal(isPreloaded('b777'),false,'XML available while GLB preload is blocked');
 assert.equal(calls.get(xml),1);assert.equal(calls.get(glb),1);
-const glbFetch=fetch('/assets/'+glb);gates.get(glb).resolve();
+const glbFetch=fetch('/lab/assets/'+glb);gates.get(glb).resolve();
 assert.equal((await (await glbFetch).arrayBuffer()).byteLength,AIRCRAFT_DOWNLOAD_SIZES[glb]);await preload;
 assert.equal(calls.get(glb),1,'aborted waiter did not start or steal a transfer');
-await fetch('/assets/'+glb);assert.equal(calls.get(glb),2,'one-shot body falls back on later requests');
+await fetch('assets/'+glb);assert.equal(calls.get(glb),2,'one-shot body falls back on later requests');
 const [cargoXml,cargoGlb]=aircraftFiles('b777',{livery:'fedex'}).map(([path])=>path);
 const warn=console.warn;console.warn=()=>{};
 try{
- const failed=preloadAircraft('b777',{livery:'fedex'}),fallback=fetch('/assets/'+cargoXml);
+ const failed=preloadAircraft('b777',{livery:'fedex'}),fallback=fetch('assets/'+cargoXml);
  assert.equal((await fallback).status,200);assert.equal(calls.get(cargoXml),2,'failed preload falls back once');
  gates.get(cargoGlb).resolve();await failed;assert.equal(isPreloaded('b777',{livery:'fedex'}),false);
 }finally{console.warn=warn;}

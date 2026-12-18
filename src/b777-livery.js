@@ -11,7 +11,7 @@ export const B777_CARGO_LIVERY_INFO = Object.freeze({
  fedex:Object.freeze({model:'777-200F',approximate:true,fictional:false,disclosure:'参考 FedEx 777F 涂装的原创近似绘制；文字、注册号与细节并非特定实机复刻。'}),
  sf:Object.freeze({model:'777-200F',approximate:true,fictional:true,disclosure:'未能核实顺丰航空有 777F；此为参考其货机风格的假想适配。'}),
 });
-const CARGO_ATLAS_ROOT = '/assets/b777-liveries/cargo/';
+const CARGO_ATLAS_ROOT = 'assets/b777-liveries/cargo/';
 export function b777CargoManifest({id,variant}) {
  if (variant !== 'cargo' || !Object.hasOwn(B777_CARGO_LIVERY_INFO,id))
   throw Error(`No B777 ${variant} atlas available for ${id}`);

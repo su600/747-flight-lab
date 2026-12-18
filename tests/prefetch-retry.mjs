@@ -3,7 +3,7 @@
 // because a finished aircraft is cached and would not download again.
 import assert from 'node:assert/strict';
 import {AIRCRAFT_DOWNLOAD_SIZES} from '../src/aircraft-download-sizes.js';
-globalThis.location={href:'http://localhost/'};
+globalThis.location={href:'http://localhost/lab/'};
 Object.defineProperty(globalThis,'navigator',{value:{},configurable:true});
 
 // preload.js captures fetch at import time, so the mock reads its settings from these variables.
@@ -11,8 +11,8 @@ let failPath=null,failures=0,calls=0,staleCache=false;const cacheModes=[];
 // (Data is delivered on the first read; the error comes on the next read, as a real drop would.)
 const halfThenReset=size=>{let sent=false;return new ReadableStream({pull(c){if(!sent){sent=true;c.enqueue(new Uint8Array(Math.floor(size/2)));}else c.error(new TypeError('network reset'));}});};
 globalThis.fetch=async(url,init={})=>{
- const path=url.replace('/assets/','');calls++;cacheModes.push(init.cache);
- const size=AIRCRAFT_DOWNLOAD_SIZES[path]??0;
+ assert.match(url,/^assets\//);const path=url.slice('assets/'.length);calls++;cacheModes.push(init.cache);
+ const size=AIRCRAFT_DOWNLOAD_SIZES[path];assert(size>0,url);
  // A browser HTTP cache holding an older file (cached under the former one-day max-age) answers unless asked to revalidate.
  if(staleCache&&init.cache!=='no-cache'&&init.cache!=='reload')return new Response(new Uint8Array(size+4096));
  if(path===failPath&&failures>0){failures--;return new Response(halfThenReset(size));}

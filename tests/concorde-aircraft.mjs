@@ -12,11 +12,12 @@ T.TextureLoader.prototype.load=function(url,onLoad){
  if(url.endsWith('/AF.png')&&delayAF)deferred.push(complete);else queueMicrotask(complete);
  return texture;
 };
-globalThis.fetch=async url=>({ok:true,status:200,text:()=>readFile(new URL('..'+url,import.meta.url),'utf8')});
+const localAsset=url=>{assert.match(url,/^assets\/concorde\//);return new URL('../'+url,import.meta.url);};
+globalThis.fetch=async url=>({ok:true,status:200,text:()=>readFile(localAsset(url),'utf8')});
 let craft,initial;
 try{
  assert.equal(CONCORDE_ASSETS.length,4);
- const total=(await Promise.all(CONCORDE_ASSETS.map(url=>stat(new URL('..'+url,import.meta.url))))).reduce((n,s)=>n+s.size,0);
+ const total=(await Promise.all(CONCORDE_ASSETS.map(url=>stat(localAsset(url))))).reduce((n,s)=>n+s.size,0);
  assert(total<7*1024*1024,`runtime assets too large: ${total}`);
  craft=await new ConcordeAircraft().load();
  assert.equal(craft.type,'concorde');assert.equal(craft.livery,'CONCORDE_BAW');

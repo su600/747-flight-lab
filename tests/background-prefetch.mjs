@@ -1,11 +1,12 @@
 // Background aircraft downloads: strictly one aircraft after another, in the given order, with status callbacks.
 import assert from 'node:assert/strict';
 import {AIRCRAFT_DOWNLOAD_SIZES} from '../src/aircraft-download-sizes.js';
-globalThis.location={href:'http://localhost/'};
+globalThis.location={href:'http://localhost/lab/'};
 const log=[];
 const typeOf=url=>url.includes('/a380/')?'a380':url.includes('accurate-a330')?'a330':url.includes('accurate-b777')?'b777':url.includes('space-shuttle')?'shuttle':'other';
-globalThis.fetch=async url=>{const path=url.replace('/assets/','');log.push(typeOf(url));
- await new Promise(r=>setTimeout(r,1));return new Response(new Uint8Array(AIRCRAFT_DOWNLOAD_SIZES[path]??0));};
+globalThis.fetch=async url=>{assert.match(url,/^assets\//);const path=url.slice('assets/'.length);log.push(typeOf(url));
+ const size=AIRCRAFT_DOWNLOAD_SIZES[path];assert(size>0,url);
+ await new Promise(r=>setTimeout(r,1));return new Response(new Uint8Array(size));};
 const {prefetchInOrder,isPreloaded}=await import('../src/preload.js');
 const status=[];
 const ok=await prefetchInOrder(['a380','a330','b777','shuttle'],{onStatus:(type,p)=>{if(p.done)status.push(type);}});

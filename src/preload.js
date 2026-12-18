@@ -5,7 +5,7 @@ import {CARGO_LIVERIES} from './cargo-liveries.js';
 import {BoundedStore} from './bounded-store.js';
 import {AIRCRAFT_DOWNLOAD_SIZES} from './aircraft-download-sizes.js';
 
-const ASSETS='/assets/';
+const ASSETS='assets/';
 const MB=1048576;
 // Bound retained decoded model bodies across the six aircraft.
 const MAX_PREFETCH_BODY_BYTES=64*MB;

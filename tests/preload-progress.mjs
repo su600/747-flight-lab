@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {AIRCRAFT_DOWNLOAD_SIZES} from '../src/aircraft-download-sizes.js';
 let calls=0,fail=false;
 const gates=[];
-globalThis.location={href:'http://localhost/'};
+globalThis.location={href:'http://localhost/lab/'};
 globalThis.fetch=async url=>{
  calls++;
  if(fail)return new Response('unavailable',{status:503});
- const size=AIRCRAFT_DOWNLOAD_SIZES[url.replace('/assets/','')];assert(size>0,url);
+ assert.match(url,/^assets\//);
+ const size=AIRCRAFT_DOWNLOAD_SIZES[url.slice('assets/'.length)];assert(size>0,url);
  const half=Math.floor(size/2);
  const body=new ReadableStream({start(controller){
   controller.enqueue(new Uint8Array(half));

@@ -9,7 +9,7 @@ import {Aircraft, parseAC} from './aircraft.js';
 // parseAC resolves textures relative to /assets/aircraft/, so this relative
 // prefix normalises to /assets/space-shuttle/Models/.
 const AC_FOLDER='../space-shuttle/Models/';
-const ROOT='/assets/space-shuttle/Models/';
+const ROOT='assets/space-shuttle/Models/';
 const FILES={body:'shuttle_o2.ac',gear:'LandingGears-slim.ac',chute:'DragChute.ac',engine:'SSME.ac'};
 // FlightGear animation XML is Z-up while the AC3D meshes are Y-up.
 const fg=(x,y,z)=>new T.Vector3(x,z,-y);
