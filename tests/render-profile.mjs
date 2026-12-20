@@ -6,19 +6,25 @@ import {renderProfile,bloomFor,gradeFor,shadowExtent,shadowSizeFor,isTouchDevice
 const low=renderProfile({low:true,width:2560,height:1440,devicePixelRatio:2});
 assert.equal(low.pixelRatio,1);assert.equal(low.post,false);assert.equal(low.bloom,false);assert.equal(low.samples,0);assert.equal(low.shadowSize,0);
 
-// Desktop high quality caps the pixel ratio at 1.5 and multisamples the scene.
-const desktop=renderProfile({width:1280,height:720,devicePixelRatio:2});
-assert.equal(desktop.pixelRatio,1.5);assert.equal(desktop.post,true);assert.equal(desktop.samples,4);assert.equal(desktop.shadowSize,2048);
-assert.equal(renderProfile({width:1280,height:720,devicePixelRatio:1}).pixelRatio,1,'never upscales past the device ratio');
+// Desktop high quality supersamples 1x displays and respects a 2x cap on HiDPI displays.
+const desktop=renderProfile({width:1920,height:1080,devicePixelRatio:3});
+assert.equal(desktop.pixelRatio,2);assert.equal(desktop.post,true);assert.equal(desktop.samples,4);assert.equal(desktop.shadowSize,2048);
+const fullHd=renderProfile({width:1920,height:1080,devicePixelRatio:1});
+assert.equal(fullHd.pixelRatio,1.5,'1080p desktop gets a 2880 × 1620 render buffer');
 
-// A very large canvas is held to the pixel budget instead of the ratio cap.
-const wide=renderProfile({width:3840,height:2160,devicePixelRatio:2});
-assert(wide.pixelRatio<1.1&&wide.pixelRatio>=.5,'4K canvas is scaled to the budget');
-assert(wide.pixelRatio*wide.pixelRatio*3840*2160<=8.31e6,'budget respected');
+// Keep the desktop pixel budget even when the viewport is large enough to exceed it at 1.5x.
+for(const dpr of [1,2]){
+ const wide=renderProfile({width:3840,height:2160,devicePixelRatio:dpr});
+ assert(wide.pixelRatio<1.01&&wide.pixelRatio>=1,'4K canvas renders near native resolution');
+ assert(wide.pixelRatio**2*3840*2160<=8.31e6,'desktop budget respected');
+}
 
 // Touch devices get a tighter cap, fewer samples, a cheaper bloom and a smaller shadow map.
 const touch=renderProfile({width:1194,height:834,devicePixelRatio:2,touch:true});
-assert(touch.pixelRatio<=1.25);assert.equal(touch.samples,2);assert(touch.bloomScale<desktop.bloomScale);assert.equal(touch.shadowSize,1024);
+assert.equal(touch.pixelRatio,1.5);assert.equal(touch.samples,2);assert(touch.bloomScale<desktop.bloomScale);assert.equal(touch.shadowSize,1024);
+assert.equal(renderProfile({width:1194,height:834,devicePixelRatio:1,touch:true}).pixelRatio,1,'does not supersample 1x touch screens');
+const largeTouch=renderProfile({width:2560,height:1600,devicePixelRatio:2,touch:true});
+assert(largeTouch.pixelRatio**2*2560*1600<=4.01e6,'touch budget respected');
 
 // Without float render targets there is no HDR chain at all, so no bloom or grade either.
 const noFloat=renderProfile({width:1280,height:720,devicePixelRatio:1,floatTargets:false});

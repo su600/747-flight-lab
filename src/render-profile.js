@@ -12,8 +12,10 @@ export function isTouchDevice(nav=globalThis.navigator||{},media=globalThis.matc
 export const shadowSizeFor=(low,touch)=>low?0:touch?1024:2048;
 
 export function renderProfile({low=false,width=1280,height=720,devicePixelRatio=1,touch=false,floatTargets=true}={}){
- const cap=touch?1.25:1.5,budget=touch?3.2e6:8.3e6;
- const requested=Math.max(.5,Number(devicePixelRatio)||1),area=Math.max(1,(Number(width)||1)*(Number(height)||1));
+ // Supersample 1x desktop displays too, without increasing the desktop HDR/MSAA pixel budget.
+ // Touch displays use native scale up to 1.5x and keep a smaller budget for mobile GPUs.
+ const cap=touch?1.5:2,budget=touch?4e6:8.3e6;
+ const requested=Math.max(touch?.5:1.5,Number(devicePixelRatio)||1),area=Math.max(1,(Number(width)||1)*(Number(height)||1));
  const pixelRatio=low?1:Math.max(.5,Math.min(requested,cap,Math.sqrt(budget/area)));
  return {
   low:!!low,touch:!!touch,pixelRatio,

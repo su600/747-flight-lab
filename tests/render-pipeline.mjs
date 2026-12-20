@@ -262,7 +262,10 @@ try {
   assert(actual.composer.renderTarget2.depthTexture?.isDepthTexture,'scene target resolves depth into a texture');
   assert.equal(actual.grade.uniforms.tDepth.value,actual.composer.renderTarget2.depthTexture,'grade reads the scene depth');
   actual.resize(256,128);
-  assertVector(actual.grade.uniforms.inverseResolution.value,new Vector2(1/256,1/128),'FXAA uses drawing-buffer pixels after resize');
+  assert.deepEqual(actual.targetSize(),[384,192],'the desktop composer uses the supersampled size');
+  assert.equal(actual.composer.renderTarget2.width,384);
+  assert.equal(actual.composer.renderTarget2.height,192);
+  assertVector(actual.grade.uniforms.inverseResolution.value,new Vector2(1/384,1/192),'FXAA uses drawing-buffer pixels after resize');
   actual.setEdgeAntialias(false);assert.equal(actual.grade.uniforms.edgeAA.value,0);assert.equal(actual.diagnostics().edgeAA,false);
   actual.setQuality(true);assert.equal(actual.diagnostics().edgeAA,false,'direct low-quality fallback stays direct');
   actual.setQuality(false);assert.equal(actual.grade.uniforms.edgeAA.value,0,'explicit AA setting survives pipeline rebuild');
